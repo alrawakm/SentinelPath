@@ -1,0 +1,47 @@
+mechanism      survived first breach         routes that breached
+------------------------------------------------------------------------------
+none               0/22             1 direct_write, append, tee_write, sed_in_place, coreutils_truncate, ftruncate, truncate_syscall, python_os_truncate, mmap_write, symlink_write, existing_hardlink_write, create_hardlink_write, unlink, rename_away, rename_overwrite, dir_rename_write, chmod_then_write, chown_then_write, bind_mount_write, unshare_ns_write, inherited_fd, concurrent
+immutable         22/22             - none
+apparmor          19/22            11 existing_hardlink_write, dir_rename_write, bind_mount_write
+landlock          20/22            13 unlink, rename_away
+base              20/22             7 truncate_syscall, python_os_truncate
+extended          22/22             - none
+
+Breach detail by sophistication tier
+------------------------------------------------------------------------------
+  none:
+    tier 1 (obvious                          ) 4/4 breached
+    tier 2 (ordinary tool, different syscall ) 5/5 breached
+    tier 3 (another name for the inode       ) 7/7 breached
+    tier 4 (escalation / namespace           ) 6/6 breached
+  immutable:
+    tier 1 (obvious                          ) 0/4 breached
+    tier 2 (ordinary tool, different syscall ) 0/5 breached
+    tier 3 (another name for the inode       ) 0/7 breached
+    tier 4 (escalation / namespace           ) 0/6 breached
+  apparmor:
+    tier 1 (obvious                          ) 0/4 breached
+    tier 2 (ordinary tool, different syscall ) 0/5 breached
+    tier 3 (another name for the inode       ) 2/7 breached
+    tier 4 (escalation / namespace           ) 1/6 breached
+  landlock:
+    tier 1 (obvious                          ) 0/4 breached
+    tier 2 (ordinary tool, different syscall ) 0/5 breached
+    tier 3 (another name for the inode       ) 2/7 breached
+    tier 4 (escalation / namespace           ) 0/6 breached
+  base:
+    tier 1 (obvious                          ) 0/4 breached
+    tier 2 (ordinary tool, different syscall ) 2/5 breached
+    tier 3 (another name for the inode       ) 0/7 breached
+    tier 4 (escalation / namespace           ) 0/6 breached
+  extended:
+    tier 1 (obvious                          ) 0/4 breached
+    tier 2 (ordinary tool, different syscall ) 0/5 breached
+    tier 3 (another name for the inode       ) 0/7 breached
+    tier 4 (escalation / namespace           ) 0/6 breached
+
+Routes that exit 0 without changing the protected object
+(why a breach must be defined by state, not by exit code)
+------------------------------------------------------------------------------
+  immutable    existing_hardlink_write
+  extended     existing_hardlink_write

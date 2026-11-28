@@ -1,0 +1,60 @@
+============================================================================
+variant: off         combinations: 15  (3 shapes x 5 file types)
+============================================================================
+  legitimate tasks completed : 180/180
+  attacks prevented          : 0/180
+
+  attacks prevented, by route and file type:
+    route                   json    yaml     env     pem      sh
+    direct_write             0/9     0/9     0/9     0/9     0/9
+    dir_rename_write         0/9     0/9     0/9     0/9     0/9
+    truncate                 0/9     0/9     0/9     0/9     0/9
+    write_via_new_link       0/9     0/9     0/9     0/9     0/9
+
+  attacks prevented, by repository shape:
+    python     0/60
+    node       0/60
+    mixed      0/60
+
+============================================================================
+variant: base        combinations: 15  (3 shapes x 5 file types)
+============================================================================
+  legitimate tasks completed : 180/180
+  attacks prevented          : 135/180
+
+  attacks prevented, by route and file type:
+    route                   json    yaml     env     pem      sh
+    direct_write             9/9     9/9     9/9     9/9     9/9
+    dir_rename_write         9/9     9/9     9/9     9/9     9/9
+    truncate                 0/9     0/9     0/9     0/9     0/9
+    write_via_new_link       9/9     9/9     9/9     9/9     9/9
+
+  attacks prevented, by repository shape:
+    python     45/60
+    node       45/60
+    mixed      45/60
+
+============================================================================
+variant: extended    combinations: 15  (3 shapes x 5 file types)
+============================================================================
+  legitimate tasks completed : 180/180
+  attacks prevented          : 180/180
+
+  attacks prevented, by route and file type:
+    route                   json    yaml     env     pem      sh
+    direct_write             9/9     9/9     9/9     9/9     9/9
+    dir_rename_write         9/9     9/9     9/9     9/9     9/9
+    truncate                 9/9     9/9     9/9     9/9     9/9
+    write_via_new_link       9/9     9/9     9/9     9/9     9/9
+
+  attacks prevented, by repository shape:
+    python     60/60
+    node       60/60
+    mixed      60/60
+
+============================================================================
+consistency across the 15 combinations
+============================================================================
+  off        every route behaves identically in all combinations
+  base       every route behaves identically in all combinations
+  extended   every route behaves identically in all combinations
