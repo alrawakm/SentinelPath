@@ -1,0 +1,14 @@
+Independent replicate runs: off=3, base=3, extended=3
+
+phase                                off                  base              extended
+------------------------------------------------------------------------------------
+create_tree                 26.0 ms    +-3          28.4 ms    +-1          27.3 ms    +-1
+recursive_grep              11.1 ms    +-1          11.1 ms    +-0          11.3 ms    +-1
+rewrite_all                100.2 ms   +-12         152.2 ms   +-74          98.1 ms    +-6
+compile                    196.9 ms   +-39         210.5 ms    +-7         264.2 ms  +-108
+git_commit                 342.9 ms   +-94         333.7 ms   +-32         302.3 ms   +-29
+SESSION TOTAL              677.2 ms  +-103         735.9 ms   +-74         675.9 ms  +-103
+
+overhead on total session wall-clock, versus enforcement off:
+  base        +8.67%   (range of run-pairs -10.86% to +49.84%)
+  extended    -0.20%   (range of run-pairs -20.56% to +46.97%)

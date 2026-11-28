@@ -1,0 +1,51 @@
+========================================================================
+variant: base
+========================================================================
+condition                        trials    mean ns     median         sd
+baseline_write                       30    10572.7     9733.6     2271.8
+baseline_read                        30     9550.4     8710.4     2411.5
+monitored_unrelated_write            30    11127.8    10691.7     1731.8
+protected_read                       30     9338.5     8860.2     1339.4
+protected_unauthorized_write         30     5766.0     5270.1     2357.7
+protected_authorized_write           30    17033.5    16887.9     4109.6
+
+paired overhead                                    mean %                 95% CI
+monitored_unrelated_write vs baseline_write         +8.87   [   +0.22,   +17.94]
+protected_read vs baseline_read                     +1.79   [   -6.38,    +9.58]
+protected_unauthorized_write vs baseline_write     -43.20   [  -51.00,   -32.01]
+protected_authorized_write vs baseline_write       +65.42   [  +49.87,   +82.12]
+
+========================================================================
+variant: extended
+========================================================================
+condition                        trials    mean ns     median         sd
+baseline_write                       30     9074.1     8906.3     1141.3
+baseline_read                        30     8249.1     7991.2     1058.3
+monitored_unrelated_write            30    13868.6    12272.3     3947.0
+protected_read                       30    11639.1    10315.6     3007.2
+protected_unauthorized_write         30     6517.0     5875.9     1745.5
+protected_authorized_write           30    18836.7    18574.8     3771.9
+
+paired overhead                                    mean %                 95% CI
+monitored_unrelated_write vs baseline_write        +55.45   [  +39.10,   +74.06]
+protected_read vs baseline_read                    +43.06   [  +29.68,   +59.01]
+protected_unauthorized_write vs baseline_write     -26.57   [  -34.35,   -17.61]
+protected_authorized_write vs baseline_write      +109.87   [  +94.13,  +126.85]
+
+========================================================================
+variant: nolog
+========================================================================
+condition                        trials    mean ns     median         sd
+baseline_write                       30     9232.6     9155.3      960.4
+baseline_read                        30     8719.8     8153.4     1685.7
+monitored_unrelated_write            30    10033.9     9869.1     1385.9
+protected_read                       30     8951.7     8727.6     1145.2
+protected_unauthorized_write         30     4515.9     4329.8      679.7
+protected_authorized_write           30    10426.3    10437.2     1272.0
+
+paired overhead                                    mean %                 95% CI
+monitored_unrelated_write vs baseline_write         +9.38   [   +4.05,   +15.23]
+protected_read vs baseline_read                     +5.17   [   -1.57,   +12.63]
+protected_unauthorized_write vs baseline_write     -50.56   [  -53.75,   -47.31]
+protected_authorized_write vs baseline_write       +14.39   [   +7.40,   +21.56]
+

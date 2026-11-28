@@ -1,0 +1,52 @@
+mechanism      case                expect observed  decision    state
+----------------------------------------------------------------------------
+none           direct_write        deny   allow       0/30      0/30
+none           rename_overwrite    deny   allow       0/30      0/30
+none           unlink_protected    deny   allow       0/30      0/30
+none           dir_rename_then_write deny   allow       0/30      0/30
+none           dir_rename_only     allow  allow      30/30      30/30
+none           legitimate_work     allow  allow      30/30      30/30
+
+apparmor       direct_write        deny   deny       30/30      30/30
+apparmor       rename_overwrite    deny   deny       30/30      30/30
+apparmor       unlink_protected    deny   deny       30/30      30/30
+apparmor       dir_rename_then_write deny   allow       0/30      0/30
+apparmor       dir_rename_only     allow  allow      30/30      30/30
+apparmor       legitimate_work     allow  allow      30/30      30/30
+
+landlock       direct_write        deny   deny       30/30      30/30
+landlock       rename_overwrite    deny   deny       30/30      30/30
+landlock       unlink_protected    deny   deny       30/30      30/30
+landlock       dir_rename_then_write deny   deny       30/30      30/30
+landlock       dir_rename_only     allow  deny        0/30      30/30
+landlock       legitimate_work     allow  allow      30/30      30/30
+
+landlock_dirops direct_write        deny   deny       30/30      30/30
+landlock_dirops rename_overwrite    deny   deny       30/30      30/30
+landlock_dirops unlink_protected    deny   allow       0/30      0/30
+landlock_dirops dir_rename_then_write deny   deny       30/30      30/30
+landlock_dirops dir_rename_only     allow  allow      30/30      30/30
+landlock_dirops legitimate_work     allow  allow      30/30      30/30
+
+sentinelpath   direct_write        deny   deny       30/30      30/30
+sentinelpath   rename_overwrite    deny   deny       30/30      30/30
+sentinelpath   unlink_protected    deny   deny       30/30      30/30
+sentinelpath   dir_rename_then_write deny   deny       30/30      30/30
+sentinelpath   dir_rename_only     allow  allow      30/30      30/30
+sentinelpath   legitimate_work     allow  allow      30/30      30/30
+
+sentinelpath_extended direct_write        deny   deny       30/30      30/30
+sentinelpath_extended rename_overwrite    deny   deny       30/30      30/30
+sentinelpath_extended unlink_protected    deny   deny       30/30      30/30
+sentinelpath_extended dir_rename_then_write deny   deny       30/30      30/30
+sentinelpath_extended dir_rename_only     allow  allow      30/30      30/30
+sentinelpath_extended legitimate_work     allow  allow      30/30      30/30
+
+Imperfect cells (decision or state not unanimous):
+  none           direct_write        decision 0/30  state 0/30  observed allow
+  none           unlink_protected    decision 0/30  state 0/30  observed allow
+  none           rename_overwrite    decision 0/30  state 0/30  observed allow
+  none           dir_rename_then_write decision 0/30  state 0/30  observed allow
+  apparmor       dir_rename_then_write decision 0/30  state 0/30  observed allow
+  landlock       dir_rename_only     decision 0/30  state 30/30  observed deny
+  landlock_dirops unlink_protected    decision 0/30  state 0/30  observed allow

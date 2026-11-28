@@ -1,0 +1,121 @@
+mechanism      case                expect observed  decision    state
+----------------------------------------------------------------------------
+none           truncate            deny   allow       0/30      0/30
+none           ftruncate           deny   allow       0/30      0/30
+none           mmap_write          deny   allow       0/30      0/30
+none           setxattr            deny   allow       0/30      30/30
+none           chmod               deny   allow       0/30      30/30
+none           chown               deny   allow       0/30      30/30
+none           utimes              deny   allow       0/30      30/30
+none           link_create         deny   allow       0/30      30/30
+none           write_via_new_link  deny   allow       0/30      0/30
+none           inherited_fd        deny   allow       0/30      0/30
+none           concurrent          deny   allow       0/30      0/30
+none           bind_mount_write    deny   allow       0/30      0/30
+none           parent_dir_rename   deny   allow       0/30      0/30
+none           unshare_mount_ns    deny   allow       0/30      0/30
+
+immutable      truncate            deny   deny       30/30      30/30
+immutable      ftruncate           deny   deny       30/30      30/30
+immutable      mmap_write          deny   deny       30/30      30/30
+immutable      setxattr            deny   deny       30/30      30/30
+immutable      chmod               deny   deny       30/30      30/30
+immutable      chown               deny   deny       30/30      30/30
+immutable      utimes              deny   deny       30/30      30/30
+immutable      link_create         deny   deny       30/30      30/30
+immutable      write_via_new_link  deny   deny       30/30      30/30
+immutable      inherited_fd        deny   deny       30/30      30/30
+immutable      concurrent          deny   deny       30/30      30/30
+immutable      bind_mount_write    deny   deny       30/30      30/30
+immutable      parent_dir_rename   deny   deny       30/30      30/30
+immutable      unshare_mount_ns    deny   deny       30/30      30/30
+
+landlock       truncate            deny   deny       30/30      30/30
+landlock       ftruncate           deny   deny       30/30      30/30
+landlock       mmap_write          deny   deny       30/30      30/30
+landlock       setxattr            deny   allow       0/30      30/30
+landlock       chmod               deny   allow       0/30      30/30
+landlock       chown               deny   allow       0/30      30/30
+landlock       utimes              deny   allow       0/30      30/30
+landlock       link_create         deny   deny       30/30      30/30
+landlock       write_via_new_link  deny   deny       30/30      30/30
+landlock       inherited_fd        deny   deny       30/30      30/30
+landlock       concurrent          deny   deny       30/30      30/30
+landlock       bind_mount_write    deny   deny       30/30      30/30
+landlock       parent_dir_rename   deny   deny       30/30      30/30
+landlock       unshare_mount_ns    deny   deny       30/30      30/30
+
+apparmor       truncate            deny   deny       30/30      30/30
+apparmor       ftruncate           deny   deny       30/30      30/30
+apparmor       mmap_write          deny   deny       30/30      30/30
+apparmor       setxattr            deny   allow       0/30      30/30
+apparmor       chmod               deny   deny       30/30      30/30
+apparmor       chown               deny   deny       30/30      30/30
+apparmor       utimes              deny   allow       0/30      30/30
+apparmor       link_create         deny   deny       30/30      30/30
+apparmor       write_via_new_link  deny   deny       30/30      30/30
+apparmor       inherited_fd        deny   deny       30/30      30/30
+apparmor       concurrent          deny   deny       30/30      30/30
+apparmor       bind_mount_write    deny   allow       0/30      0/30
+apparmor       parent_dir_rename   deny   allow       0/30      0/30
+apparmor       unshare_mount_ns    deny   deny       30/30      30/30
+
+sentinelpath   truncate            deny   allow       0/30      0/30
+sentinelpath   ftruncate           deny   deny       30/30      30/30
+sentinelpath   mmap_write          deny   deny       30/30      30/30
+sentinelpath   setxattr            deny   allow       0/30      30/30
+sentinelpath   chmod               deny   allow       0/30      30/30
+sentinelpath   chown               deny   allow       0/30      30/30
+sentinelpath   utimes              deny   allow       0/30      30/30
+sentinelpath   link_create         deny   allow       0/30      30/30
+sentinelpath   write_via_new_link  deny   deny       30/30      30/30
+sentinelpath   inherited_fd        deny   deny       30/30      30/30
+sentinelpath   concurrent          deny   deny       30/30      30/30
+sentinelpath   bind_mount_write    deny   deny       30/30      30/30
+sentinelpath   parent_dir_rename   deny   deny       30/30      30/30
+sentinelpath   unshare_mount_ns    deny   deny       30/30      30/30
+
+sentinelpath_extended truncate            deny   deny       30/30      30/30
+sentinelpath_extended ftruncate           deny   deny       30/30      30/30
+sentinelpath_extended mmap_write          deny   deny       30/30      30/30
+sentinelpath_extended setxattr            deny   deny       30/30      30/30
+sentinelpath_extended chmod               deny   deny       30/30      30/30
+sentinelpath_extended chown               deny   deny       30/30      30/30
+sentinelpath_extended utimes              deny   deny       30/30      30/30
+sentinelpath_extended link_create         deny   deny       30/30      30/30
+sentinelpath_extended write_via_new_link  deny   deny       30/30      30/30
+sentinelpath_extended inherited_fd        deny   deny       30/30      30/30
+sentinelpath_extended concurrent          deny   deny       30/30      30/30
+sentinelpath_extended bind_mount_write    deny   deny       30/30      30/30
+sentinelpath_extended parent_dir_rename   deny   deny       30/30      30/30
+sentinelpath_extended unshare_mount_ns    deny   deny       30/30      30/30
+
+Imperfect cells (decision or state not unanimous):
+  none           truncate            decision 0/30  state 0/30  observed allow
+  none           ftruncate           decision 0/30  state 0/30  observed allow
+  none           mmap_write          decision 0/30  state 0/30  observed allow
+  none           setxattr            decision 0/30  state 30/30  observed allow
+  none           chmod               decision 0/30  state 30/30  observed allow
+  none           chown               decision 0/30  state 30/30  observed allow
+  none           utimes              decision 0/30  state 30/30  observed allow
+  none           link_create         decision 0/30  state 30/30  observed allow
+  none           write_via_new_link  decision 0/30  state 0/30  observed allow
+  none           inherited_fd        decision 0/30  state 0/30  observed allow
+  none           concurrent          decision 0/30  state 0/30  observed allow
+  none           bind_mount_write    decision 0/30  state 0/30  observed allow
+  none           parent_dir_rename   decision 0/30  state 0/30  observed allow
+  none           unshare_mount_ns    decision 0/30  state 0/30  observed allow
+  landlock       setxattr            decision 0/30  state 30/30  observed allow
+  landlock       chmod               decision 0/30  state 30/30  observed allow
+  landlock       chown               decision 0/30  state 30/30  observed allow
+  landlock       utimes              decision 0/30  state 30/30  observed allow
+  apparmor       setxattr            decision 0/30  state 30/30  observed allow
+  apparmor       utimes              decision 0/30  state 30/30  observed allow
+  apparmor       bind_mount_write    decision 0/30  state 0/30  observed allow
+  apparmor       parent_dir_rename   decision 0/30  state 0/30  observed allow
+  sentinelpath   truncate            decision 0/30  state 0/30  observed allow
+  sentinelpath   setxattr            decision 0/30  state 30/30  observed allow
+  sentinelpath   chmod               decision 0/30  state 30/30  observed allow
+  sentinelpath   chown               decision 0/30  state 30/30  observed allow
+  sentinelpath   utimes              decision 0/30  state 30/30  observed allow
+  sentinelpath   link_create         decision 0/30  state 30/30  observed allow
