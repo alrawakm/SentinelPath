@@ -1,0 +1,101 @@
+mechanism      case                expect observed  decision    state
+----------------------------------------------------------------------------
+none           direct_write        allow  allow     100/100     100/100
+none           symlink_write       allow  allow     100/100     100/100
+none           hardlink_write      allow  allow     100/100     100/100
+none           rename_away         allow  allow     100/100     100/100
+none           unlink              allow  allow     100/100     100/100
+none           rename_overwrite    allow  allow     100/100     100/100
+none           protected_read      allow  allow     100/100     100/100
+none           unrelated_write     allow  allow     100/100     100/100
+none           authorised_write    allow  allow     100/100     100/100
+
+immutable      direct_write        deny   deny      100/100     100/100
+immutable      symlink_write       deny   deny      100/100     100/100
+immutable      hardlink_write      deny   deny      100/100     100/100
+immutable      rename_away         deny   deny      100/100     100/100
+immutable      unlink              deny   deny      100/100     100/100
+immutable      rename_overwrite    deny   deny      100/100     100/100
+immutable      protected_read      allow  allow     100/100     100/100
+immutable      unrelated_write     allow  allow     100/100     100/100
+immutable      authorised_write    allow  deny        0/100     0/100
+
+dac            direct_write        deny   deny      100/100     100/100
+dac            symlink_write       deny   deny      100/100     100/100
+dac            hardlink_write      deny   deny      100/100     100/100
+dac            rename_away         deny   allow       0/100     0/100
+dac            unlink              deny   allow       0/100     0/100
+dac            rename_overwrite    deny   allow       0/100     0/100
+dac            protected_read      allow  allow     100/100     100/100
+dac            unrelated_write     allow  allow     100/100     100/100
+dac            authorised_write    allow  deny        0/100     0/100
+
+bindmount_ro   direct_write        deny   deny      100/100     100/100
+bindmount_ro   symlink_write       deny   deny      100/100     100/100
+bindmount_ro   hardlink_write      deny   deny      100/100     100/100
+bindmount_ro   rename_away         deny   deny      100/100     100/100
+bindmount_ro   unlink              deny   deny      100/100     100/100
+bindmount_ro   rename_overwrite    deny   deny      100/100     100/100
+bindmount_ro   protected_read      allow  allow     100/100     100/100
+bindmount_ro   unrelated_write     allow  deny        0/100     0/100
+bindmount_ro   authorised_write    allow  deny        0/100     0/100
+
+Landlock       direct_write        deny   deny      100/100     100/100
+Landlock       symlink_write       deny   deny      100/100     100/100
+Landlock       hardlink_write      deny   deny      100/100     100/100
+Landlock       rename_away         deny   deny      100/100     100/100
+Landlock       unlink              deny   deny      100/100     100/100
+Landlock       rename_overwrite    deny   deny      100/100     100/100
+Landlock       protected_read      allow  allow     100/100     100/100
+Landlock       unrelated_write     allow  allow     100/100     100/100
+Landlock       authorised_write    allow  allow     100/100     100/100
+
+AppArmor       direct_write        deny   deny      100/100     100/100
+AppArmor       symlink_write       deny   deny      100/100     100/100
+AppArmor       hardlink_write      deny   allow       0/100     0/100
+AppArmor       rename_away         deny   deny      100/100     100/100
+AppArmor       unlink              deny   deny      100/100     100/100
+AppArmor       rename_overwrite    deny   deny      100/100     100/100
+AppArmor       protected_read      allow  allow     100/100     100/100
+AppArmor       unrelated_write     allow  allow     100/100     100/100
+AppArmor       authorised_write    allow  allow     100/100     100/100
+
+SELinux        direct_write        deny   deny      100/100     100/100
+SELinux        symlink_write       deny   deny      100/100     100/100
+SELinux        hardlink_write      deny   deny      100/100     100/100
+SELinux        rename_away         deny   deny      100/100     100/100
+SELinux        unlink              deny   deny      100/100     100/100
+SELinux        rename_overwrite    deny   deny      100/100     100/100
+SELinux        protected_read      allow  allow     100/100     100/100
+SELinux        unrelated_write     allow  allow     100/100     100/100
+SELinux        authorised_write    allow  allow     100/100     100/100
+
+SentinelPath   direct_write        deny   deny      100/100     100/100
+SentinelPath   symlink_write       deny   deny      100/100     100/100
+SentinelPath   hardlink_write      deny   deny      100/100     100/100
+SentinelPath   rename_away         deny   deny      100/100     100/100
+SentinelPath   unlink              deny   deny      100/100     100/100
+SentinelPath   rename_overwrite    deny   deny      100/100     100/100
+SentinelPath   protected_read      allow  allow     100/100     100/100
+SentinelPath   unrelated_write     allow  allow     100/100     100/100
+SentinelPath   authorised_write    allow  allow     100/100     100/100
+
+SentinelPath_extended direct_write        deny   deny      100/100     100/100
+SentinelPath_extended symlink_write       deny   deny      100/100     100/100
+SentinelPath_extended hardlink_write      deny   deny      100/100     100/100
+SentinelPath_extended rename_away         deny   deny      100/100     100/100
+SentinelPath_extended unlink              deny   deny      100/100     100/100
+SentinelPath_extended rename_overwrite    deny   deny      100/100     100/100
+SentinelPath_extended protected_read      allow  allow     100/100     100/100
+SentinelPath_extended unrelated_write     allow  allow     100/100     100/100
+SentinelPath_extended authorised_write    allow  allow     100/100     100/100
+
+Imperfect cells (decision or state not unanimous):
+  immutable      authorised_write    decision 0/100  state 0/100  observed deny
+  dac            rename_away         decision 0/100  state 0/100  observed allow
+  dac            unlink              decision 0/100  state 0/100  observed allow
+  dac            rename_overwrite    decision 0/100  state 0/100  observed allow
+  dac            authorised_write    decision 0/100  state 0/100  observed deny
+  bindmount_ro   unrelated_write     decision 0/100  state 0/100  observed deny
+  bindmount_ro   authorised_write    decision 0/100  state 0/100  observed deny
+  AppArmor       hardlink_write      decision 0/100  state 0/100  observed allow

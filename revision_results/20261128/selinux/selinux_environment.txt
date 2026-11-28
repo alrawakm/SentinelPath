@@ -1,0 +1,28 @@
+run date:      2026-11-29 (matched-hardware rerun)
+kernel:        6.18.58.1-microsoft-standard-WSL2
+distro:        Fedora Linux 44 (WSL)
+filesystem:    ext4
+host:          same WSL2 virtual machine as the other five arms
+LSM line:      lsm=landlock,lockdown,yama,loadpin,safesetid,integrity,selinux,bpf
+policy:        Loaded policy name: targeted
+policy ver:    Max kernel policy version: 35
+mode at run:   Enforcing
+module:        sentinelpath_selinux_v2
+domains:       sentinelpath_test_t (agent, read only on the protected
+               type) and sentinelpath_writer_t (authorised writer, may
+               modify it)
+trials:        9 cases x 100 = 900, every cell unanimous
+
+Two WSL accommodations, both declared because they affect how the
+numbers should be read:
+  1. WSL runs processes in kernel_generic_helper_t rather than
+     unconfined_t, so the policy grants the domain transition from
+     that domain as well. Without it the agent binary would execute
+     unconfined and every write would be permitted.
+  2. kernel_generic_helper_t was marked permissive for the duration so
+     the host's interop channel survived enforcing. The two test
+     domains were enforced throughout; the measurement depends only on
+     sentinelpath_test_t being enforced.
+  The runner verifies both before recording any trial: it requires a
+  direct write to be DENIED and the authorised writer to be PERMITTED,
+  and aborts otherwise. That check passed.
