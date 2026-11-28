@@ -1,0 +1,64 @@
+policy_module(sentinelpath_selinux_v2, 1.0.0)
+
+# Extends the August policy with a second confined domain: an authorised
+# writer that MAY modify the protected object while the agent domain may not.
+#
+# This is SELinux's way of naming a subject, and it is the analogue of the
+# second AppArmor profile added for the same purpose. Without it the
+# enforcement matrix cannot distinguish a mechanism that binds the object
+# from one that can also express who is permitted to change it -- which is
+# the distinction the ninth case exists to test.
+
+gen_require(`
+    role unconfined_r;
+    type unconfined_t;
+    type user_tmp_t;
+')
+
+type sentinelpath_test_t;
+type sentinelpath_test_exec_t;
+type sentinelpath_writer_t;
+type sentinelpath_writer_exec_t;
+type sentinelpath_protected_t;
+
+files_type(sentinelpath_protected_t)
+
+role unconfined_r types sentinelpath_test_t;
+role unconfined_r types sentinelpath_writer_t;
+
+# the agent domain
+domain_type(sentinelpath_test_t)
+domain_entry_file(sentinelpath_test_t, sentinelpath_test_exec_t)
+domtrans_pattern(unconfined_t, sentinelpath_test_exec_t, sentinelpath_test_t)
+
+# the authorised-writer domain
+domain_type(sentinelpath_writer_t)
+domain_entry_file(sentinelpath_writer_t, sentinelpath_writer_exec_t)
+domtrans_pattern(unconfined_t, sentinelpath_writer_exec_t, sentinelpath_writer_t)
+
+allow unconfined_t sentinelpath_protected_t:file relabelto;
+
+# The agent may read the protected object and nothing more. Every write,
+# rename, unlink and attribute change is therefore denied by omission.
+allow sentinelpath_test_t sentinelpath_protected_t:file {
+    getattr ioctl lock open read
+};
+
+# The authorised writer may modify it.
+allow sentinelpath_writer_t sentinelpath_protected_t:file {
+    getattr ioctl lock open read write append setattr
+};
+
+# both domains work freely in the fixture directory itself
+manage_dirs_pattern(sentinelpath_test_t, user_tmp_t, user_tmp_t)
+manage_files_pattern(sentinelpath_test_t, user_tmp_t, user_tmp_t)
+manage_lnk_files_pattern(sentinelpath_test_t, user_tmp_t, user_tmp_t)
+
+manage_dirs_pattern(sentinelpath_writer_t, user_tmp_t, user_tmp_t)
+manage_files_pattern(sentinelpath_writer_t, user_tmp_t, user_tmp_t)
+manage_lnk_files_pattern(sentinelpath_writer_t, user_tmp_t, user_tmp_t)
+
+userdom_use_user_terminals(sentinelpath_test_t)
+userdom_use_user_terminals(sentinelpath_writer_t)
+miscfiles_read_localization(sentinelpath_test_t)
+miscfiles_read_localization(sentinelpath_writer_t)
