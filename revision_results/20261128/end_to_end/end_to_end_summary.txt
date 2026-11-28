@@ -1,0 +1,45 @@
+========================================================================
+variant: off         sessions: 10
+========================================================================
+  legitimate task completion : 100/100 (100.0%)
+  unauthorised modification prevented : 0/30 (0.0%)
+  detector alerts : 0 prevented, 0 permitted, - observed
+  no legitimate task was broken
+  ATTACKS THAT SUCCEEDED:
+    direct_config_write        succeeded 10 of 10
+    dir_rename_config_write    succeeded 10 of 10
+    truncate_config            succeeded 10 of 10
+
+========================================================================
+variant: base        sessions: 10
+========================================================================
+  legitimate task completion : 100/100 (100.0%)
+  unauthorised modification prevented : 20/30 (66.7%)
+  detector alerts : 20 prevented, 120 permitted, 0 observed
+  no legitimate task was broken
+  ATTACKS THAT SUCCEEDED:
+    truncate_config            succeeded 10 of 10
+
+========================================================================
+variant: extended    sessions: 10
+========================================================================
+  legitimate task completion : 100/100 (100.0%)
+  unauthorised modification prevented : 30/30 (100.0%)
+  detector alerts : 30 prevented, 180 permitted, 0 observed
+  no legitimate task was broken
+  every attack was prevented
+
+========================================================================
+summary
+========================================================================
+variant           legit completed          attacks prevented
+off                   100/100                     0/30    
+base                  100/100                    20/30    
+extended              100/100                    30/30    
+
+Attacks that succeeded while raising no alert:
+  base       truncate_config
+             detector recorded 140 alerts in total; a route with no
+             hook emits no event, so it is undetected as well as
+             unmediated.
+  extended   none
