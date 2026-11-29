@@ -34,7 +34,7 @@ edit("abstract",
 r"""\abstract{Autonomous coding agents can interpret repository content as instructions and then act through shell and filesystem tools. Pathname-based mandatory access control does not mediate this reliably. An AppArmor 3.0.4 pathname-policy baseline denied 500 of 600 attempted mutations to a protected object and allowed all 200 benign operations; its 100 failures were writes through a pre-existing hard link. A separately executed SELinux baseline on native Fedora 43 denied all 600 mutations, including hard-link writes, and allowed all 200 benign operations. Alias continuity under agent-driven writes therefore requires label-based mediation rather than path rules, and a policy expressed over pathnames can be bypassed without the agent doing anything unusual.
 
 The result is established with SentinelPath, which combines an explicit protected-object policy with offline execution audit and inode-aware kernel enforcement. The mechanism is evaluated in 81 fully traced sessions across OpenAI Codex, Anthropic Claude Code, and Cursor Agent. The detector identified all 12 observed protected changes and produced no alerts in 69 negative sessions (Wilson 95\% confidence interval [0.758, 1.000]). Generic write rules produced 42--69 false positives, and learned telemetry models did not discriminate the security conditions (framework-residual AUROC 0.444), so behavioural classification does not substitute for an explicit policy here. Implemented in BPF-LSM the same policy denied 600 tested mutations and allowed 200 benign operations across 800 trials, matching SELinux. Across 30 paired timing trials, monitoring an unrelated write produced a mean trial-level overhead of 6.12\% (bootstrap 95\% confidence interval [0.65\%, 11.98\%]).}""",
-r"""\abstract{Autonomous coding agents can interpret repository content as instructions and then act through shell and filesystem tools. This paper does not claim an advantage over label-based mandatory access control. It asks a narrower question: what must a mechanism be able to express in order to protect one configuration object inside an agent's working tree. Three properties are separated and measured independently. The policy must follow the object when it is reached through a different name. An authorised writer must still be able to modify it. Ordinary directory work must continue to function.
+r"""\abstract{Autonomous coding agents can interpret repository content as instructions and then act through shell and filesystem tools. Label-based mandatory access control mediates this correctly, at the cost of a system-wide labelled policy and a relabelled filesystem. What mechanisms deployable without one can express is the question this paper measures, for the case of protecting a single configuration object inside an agent's working tree. Three properties are separated and measured independently. The policy must follow the object when it is reached through a different name. An authorised writer must still be able to modify it. Ordinary directory work must continue to function.
 
 Seven mechanisms are measured against these properties on one machine, one kernel, and one filesystem, with a no-mechanism control arm. SELinux satisfies all three. Among mechanisms that require neither a system-wide labelled policy nor a relabelled filesystem, none does. Landlock cannot, for a structural reason: it has no deny rules, so each of its two possible configurations fails a different property, and both were measured.
 
@@ -144,10 +144,20 @@ comparisons are withdrawn; a rule that alerts on every write in the process
 tree is not a baseline against which a policy-bound rule can be credited.
 
 What the detection component does contribute is reported in
-Section~\ref{sec:integrated}, where the detector and the enforcement program
+Section~\ref{sec:routes}, where the detector and the enforcement program
 are run as one system and the coverage of one is shown to bound the coverage
 of the other.""")
 
+
+try:
+    from revise_batch2 import EDITS2, INSERTS2
+    EDITS.extend(EDITS2)
+    from revise_batch3 import EDITS3, POST_EDITS3
+    EDITS.extend(EDITS3)
+    INSERTS_EXTRA = INSERTS2
+except ImportError:
+    INSERTS_EXTRA = []
+    POST_EDITS3 = []
 
 EDITS_REQUIRED = len(EDITS)
 
@@ -161,6 +171,9 @@ INSERTS = []
 def insert_before(label, anchor, text):
     INSERTS.append((label, anchor, text))
 
+
+for _e in INSERTS_EXTRA:
+    INSERTS.append(_e)
 
 insert_before("properties framework", r"\subsection{Unresolved boundary}",
 r"""\subsection{What a mechanism must express}\label{sec:properties}
@@ -258,6 +271,11 @@ def highlighted(src):
     """Re-apply the same edits, marking every change."""
     out = src
     for label, old, new in EDITS:
+        if label.startswith("preamble"):
+            # LaTeX refuses to load a package inside a colour group, so
+            # preamble changes are applied plainly in both versions.
+            out = out.replace(old, new)
+            continue
         if out.count(old) == 1:
             marked = (r"{\color{revdel}" + "\n" + old + "\n}" +
                       "\n\n" + r"{\color{revnew}" + "\n" + new + "\n}")
@@ -281,7 +299,16 @@ def main():
 
     clean, a1, m1 = apply_edits(src)
     clean, a2, m2 = apply_inserts(clean)
+    for label, old, new in POST_EDITS3:
+        if clean.count(old) == 1:
+            clean = clean.replace(old, new)
+            a2.append(label)
+        else:
+            m2.append((label, clean.count(old)))
     marked = highlighted(src)
+    for label, old, new in POST_EDITS3:
+        if marked.count(old) >= 1:
+            marked = marked.replace(old, new, 1)
 
     os.makedirs(outdir, exist_ok=True)
     io.open(os.path.join(outdir, "main.tex"), "w", encoding="utf-8").write(clean)
