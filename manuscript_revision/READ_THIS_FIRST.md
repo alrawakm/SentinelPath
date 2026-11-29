@@ -131,7 +131,7 @@ protected" will call the claim overstated. You may prefer it later.
 abstract, introduction, related work and the response document. If you reject
 it, those four come out together.
 
-### 4. Things I could not do
+### 4. The two items that were open, and where they now stand
 
 - **C7, the Cursor model and version — closed. I was wrong to call it
   missing, twice.** The version was never absent: the submitted manuscript
@@ -152,10 +152,9 @@ it, those four come out together.
   *because none was observable*. That is a complete answer to R1, not a
   concession.
 
-  **One thing to confirm:** the tier constraint is documented from the
-  October-2026 work onward, on the same machine and account. If the account
-  was on a different plan during the original 81-session collection, the
-  sentence needs softening. You will know; I cannot.
+  **Confirmed by you, 30 November:** the account was on the same plan during
+  the original 81-session collection. The sentence stands unqualified and
+  needs no hedge. Nothing outstanding on C7.
 - **F1, the restructure — now done, as a separate pair of files.** `main3` /
   `main4` move the enforcement section to sit directly after the threat model
   and before the detection methodology, so the body runs in the order the
