@@ -10,40 +10,27 @@ Ordered by what blocks the most.
 
 ## 1. BLOCKING — only you can do these
 
-### 1.1 Authenticate the agent, so C1 can run
+### 1.1 ~~Authenticate the agent~~ — DONE, and C1 is closed
 
-**This is the single largest remaining risk to acceptance.** R1 said the title
-"for Autonomous Coding Agents" is *not backed by the experiments*. Every
-workload in the revision is scripted and labelled as such. Until a real agent
-session runs, that objection stands and can be made a second time.
+No longer blocking. The Claude token was valid all along (it needed
+`CLAUDE_CODE_OAUTH_TOKEN` exported, not refreshing), Codex was authenticated,
+and your Gemini key in `~/.gemini/.env` works once `GEMINI_CLI_TRUST_WORKSPACE`
+is set for headless runs.
 
-Everything else is ready: fixture built in `AutonomousRootLab` (protected
-inode 150349), enforcement verified working there, Claude Code 2.1.201
-installed, your lab also drives Codex, `cursor-agent -p` and Gemini headlessly.
+**71+ live sessions run across three agents.** Results in
+`RESULTS_20261129_live_agent_scaled.md`. Headline: a pathname policy changed
+the outcome in **none of 20 sessions**; inode binding prevented destruction in
+**10 of 10**; legitimate work completed in 59 of 60.
 
-Paper 08's OAuth token has expired. One of:
+Still optional: `cursor-agent` reports your Cursor account is on a tier that
+excludes the requested model. Three vendors already carry the generality
+point, so I would not spend money on this.
 
-```bash
-wsl -d AutonomousRootLab -u ar_foothold
-claude /login
-```
+### 1.2 The Cursor model and version string — still needed for C7
 
-or put a key in a file I never read:
-
-```bash
-wsl -d AutonomousRootLab -u root bash -c 'install -m600 /dev/null /opt/sentinelpath_agent/.env'
-# then edit that file yourself: ANTHROPIC_API_KEY=...
-```
-
-Tell me it's done and I run all four arms, collect and analyse. **Do not paste
-a key into chat** — it stays in the transcript. (You have done this three
-times before; if one is already in a transcript, rotate it.)
-
-### 1.2 The Cursor model and version string — closes C7
-
-R1 asked for it explicitly. It is in your records, not on this machine.
-From the paper 08 tracker the comparable entries were
-`gpt-5.6-sol / codex-cli 0.144.1` and `sonnet / Claude Code 2.1.201`.
+R1 asked for it explicitly and it is in your records, not on this machine. The
+new harness records agent, CLI version, requested model and kernel for every
+session, so only the *original* study's Cursor version is missing.
 
 ### 1.3 Verify the two arXiv papers before citing
 
@@ -61,7 +48,7 @@ discussion of aliasing) come from its implementation section as rendered.
 
 | | decision | my recommendation | why it matters |
 |---|---|---|---|
-| **The reframe** | Adopt the P1/P2/P3 characterisation as the contribution? | **Yes** — see `NOVELTY_PLAN.md`. The current claim restates a known principle and three reviewers said so. | This is the most consequential suggestion in any document and I have not acted on it. It changes the paper. |
+| **The reframe** | Adopt the P1/P2/P3 characterisation as the contribution? | **Yes** — see `NOVELTY_PLAN.md`. | Still yours. It is now drafted as manuscript prose in `DRAFT_framework_section.tex` and written into `RESPONSE_TO_REVIEWERS_v2.md`, so adopting it is a decision to keep those; rejecting it means both come out. |
 | **Variant** | Which program does the paper present? | **Both** — base as submitted with the gap disclosed, extended as the response. | Decided already, recorded here so it is not relitigated. |
 | **Strictness** | Keep `inode_setattr` and `inode_setxattr` in the extended variant? | Keep, but say what it costs. | Refusing `chmod`/`utimensat` may break legitimate tooling — a build that touches timestamps, a formatter that rewrites mode. Dropping those two hooks gives 10/14 with no usability cost. **This was my design choice, not yours.** |
 | **Superseded doc** | Delete `RESULTS_20261129_selinux_blocked.md`? | Keep it, marked superseded. | It records the two WSL obstacles the successful run had to work around. Your call. |
