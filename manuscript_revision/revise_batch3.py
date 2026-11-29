@@ -2,10 +2,25 @@
 """Third batch: place the generated tables and add the packages they need."""
 
 EDITS3 = []
+POST_EDITS3 = []
 
 
 def edit(label, old, new):
     EDITS3.append((label, old, new))
+
+
+def post_edit(label, old, new, new_marked=None):
+    """Applied after the new sections are inserted, since these anchors only
+    exist once that insertion has happened.
+
+    new_marked is the replacement used in the highlighted copy. Pass it when
+    the edit adds prose: without it the addition goes into main2.tex unmarked
+    and reads as original text.
+    """
+    if new_marked is None:
+        POST_EDITS3.append((label, old, new))
+    else:
+        POST_EDITS3.append((label, old, new, new_marked))
 
 
 # --- preamble: packages the generated tables require ----------------------
@@ -21,7 +36,7 @@ r"""\usepackage{algorithm}
 
 
 # --- enforcement matrix table ---------------------------------------------
-edit("place enforcement matrix",
+post_edit("place enforcement matrix",
 r"""\subsection{Modification routes and hook coverage}\label{sec:routes}""",
 r"""\begin{table}[ht]
 \centering
@@ -39,7 +54,7 @@ authorised write permitted.}
 
 
 # --- modification paths table ---------------------------------------------
-edit("place modification paths",
+post_edit("place modification paths",
 r"""\subsection{Adversarial route search}\label{sec:adversarial}""",
 r"""\begin{table}[ht]
 \centering
@@ -57,7 +72,7 @@ the content.}
 
 
 # --- adversarial table ----------------------------------------------------
-edit("place adversarial",
+post_edit("place adversarial",
 r"""\subsection{Live agent sessions}\label{sec:live-agents}""",
 r"""\begin{table}[ht]
 \centering
@@ -73,7 +88,7 @@ not a zero exit code.}
 
 
 # --- live agent table -----------------------------------------------------
-edit("place live agent",
+post_edit("place live agent",
 r"""\subsection{Location is not bound}\label{sec:location}""",
 r"""\begin{table}[ht]
 \centering
@@ -106,3 +121,38 @@ dominant variance is between runs, not within them.}
 
 The protected-read condition remained close to its baseline, with a median
 overhead of 10.0\% across the eight runs.""")
+
+
+# --- independent precedent for the hook-coverage gap ----------------------
+# Added after the arXiv and KubeArmor citations were verified on 30 November
+# 2026. A reviewer reading a self-reported hook gap reasonably asks whether
+# the prototype is unusually careless; the precedent answers that, and turns
+# the disclosure into an argument for measuring coverage.
+post_edit("kubearmor precedent",
+r"""in Python issues the bare system call and is not.
+
+Four hooks were added in a separate program variant""",
+r"""in Python issues the bare system call and is not.
+
+This class of gap is not peculiar to the prototype. KubeArmor records a
+defect of the same shape in its own BPF-LSM enforcer, in which file-open
+events were mediated and inode-creation events were not, so that a
+\texttt{touch} on a blocked path
+succeeded~\cite{kubearmor2026v09}. Hook coverage is therefore a property
+that has to be enumerated and measured rather than assumed, which is the
+reason the routes are reported individually here and not as operation
+classes.
+
+Four hooks were added in a separate program variant""",
+r"""in Python issues the bare system call and is not.
+
+{\color{revnew}This class of gap is not peculiar to the prototype. KubeArmor records a
+defect of the same shape in its own BPF-LSM enforcer, in which file-open
+events were mediated and inode-creation events were not, so that a
+\texttt{touch} on a blocked path
+succeeded~\cite{kubearmor2026v09}. Hook coverage is therefore a property
+that has to be enumerated and measured rather than assumed, which is the
+reason the routes are reported individually here and not as operation
+classes.}
+
+Four hooks were added in a separate program variant""")

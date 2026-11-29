@@ -299,16 +299,21 @@ def main():
 
     clean, a1, m1 = apply_edits(src)
     clean, a2, m2 = apply_inserts(clean)
-    for label, old, new in POST_EDITS3:
+    for entry in POST_EDITS3:
+        label, old, new = entry[0], entry[1], entry[2]
         if clean.count(old) == 1:
             clean = clean.replace(old, new)
             a2.append(label)
         else:
             m2.append((label, clean.count(old)))
     marked = highlighted(src)
-    for label, old, new in POST_EDITS3:
+    for entry in POST_EDITS3:
+        # a 4th element is the replacement to use in the marked copy, for
+        # post-stage edits that add prose and so have to show as a change
+        label, old = entry[0], entry[1]
+        repl = entry[3] if len(entry) > 3 else entry[2]
         if marked.count(old) >= 1:
-            marked = marked.replace(old, new, 1)
+            marked = marked.replace(old, repl, 1)
 
     os.makedirs(outdir, exist_ok=True)
     io.open(os.path.join(outdir, "main.tex"), "w", encoding="utf-8").write(clean)
