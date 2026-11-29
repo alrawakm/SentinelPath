@@ -42,7 +42,7 @@ and a submission, and no cover letter can paper over it.
 | C4 | no adversarial agent | 22-route escalating search, 6 mechanisms | yes | **no** |
 | C5 | campaign ablation | **not run — withdrawn under A2** | yes, with reason | **no** |
 | C6 | overhead says little; explain +96.98% | session workload + 8 runs; two-thirds is event logging (p=0.0003) | yes | **no** |
-| C7 | Cursor model and version unknown | **MISSING — needs your records** | partially | **no** |
+| C7 | Cursor model and version unknown | CLI version reported; model routing explained | yes | yes |
 | C8 | sessions share campaign state | reported per campaign, no pooled interval | yes | **no** |
 | C9 | Claude Code 0/6 unexplained | stated as what the evidence supports | yes | **no** |
 
@@ -91,12 +91,20 @@ and a submission, and no cover letter can paper over it.
 
 ## The two genuine gaps
 
-**C7 — the Cursor model and version.** R1 asked for it explicitly. It is in
-your records from the original study and not on this machine. Everything else
-in that reply is complete; this one string is missing. *If it cannot be
-recovered, the honest reply is to say the version was not recorded at the time
-and to report the versions that were* — which the new harness does for every
-session.
+**C7 — the Cursor model and version. CLOSED 30 November.** Evidence:
+`q1_run_real_agent_session.sh` sets `AGENT_REQUESTED_MODEL="${CURSOR_MODEL:-auto}"`,
+so no named model was requested; and the account tier excludes named-model
+selection, recorded independently in the paper-08 notes and in the
+SentinelPath run logs. The manuscript sentence now states both, so the reply
+gives a reason rather than a deferral.
+
+**This was never missing.** I classified it as a gap without reading the Methodology section
+closely enough. The paper already states `Cursor Agent CLI
+2026.07.23-e383d2b`, and already explains that Cursor used the service's
+default model routing, so the observed CLI version is reported rather than an
+unverified served-model name being assigned. That is a complete and honest
+answer to what R1 asked, and the reply should give it as one rather than
+conceding a gap. Nothing needs recovering from your records.
 
 **F1–F4 and the whole "IN PAPER" column.** The manuscript has not been
 rewritten. Every number, table and claim above exists in the revision

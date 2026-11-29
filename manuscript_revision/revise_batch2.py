@@ -27,8 +27,10 @@ reported as a median with the range across those runs.
 For writes to an unrelated object the median overhead was 11.1\%, ranging from
 $-5.4$\% to $+30.5$\% across the eight runs. The earlier figure of 6.12\% with
 a bootstrap interval of [0.65\%, 11.98\%] fell within that range but
-represented it as far more precise than the repeated measurement supports. No
-interval is computed within a run.""")
+represented it as far more precise than the repeated measurement supports.
+The within-run intervals in Table~\ref{tab:online-latency} are retained as a
+description of trial-to-trial dispersion inside one run, and are not read as
+uncertainty on the overhead.""")
 
 edit("overhead authorised write",
 r"""The protected-read condition remained close to the baseline-read condition. Its mean paired-trial overhead was 3.23\%, with a 95\% bootstrap confidence interval of [-2.76\%, 9.35\%]. An authorized write to the protected inode produced a higher mean overhead of 96.98\%, with a 95\% bootstrap confidence interval of [72.74\%, 123.12\%]. This operation passes through the audited authorization path and generates a decision event, which accounts for most of the measured increase. A denied write completed 27.78\% faster than a successful baseline write because the operation was rejected before performing storage I/O. This result is caused by early termination and is not interpreted as a negative enforcement cost.""",

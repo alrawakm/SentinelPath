@@ -112,8 +112,9 @@ overhead of 10.0\% across the eight runs.""",
 r"""\begin{table}[ht]
 \centering
 \caption{Overhead per operation class, reported as a median with the range
-across eight independent runs. No interval is computed within a run: the
-dominant variance is between runs, not within them.}
+across eight independent runs. The spread quoted here is the range across
+those runs, not a resampling inside any one of them: the dominant variance is
+between runs, not within them.}
 \label{tab:overhead}
 \scriptsize
 \input{tab_overhead}
@@ -156,3 +157,47 @@ reason the routes are reported individually here and not as operation
 classes.}
 
 Four hooks were added in a separate program variant""")
+
+
+# --- latency subsection: say what the retained intervals are --------------
+# The revision replaces the within-run bootstrap intervals with medians and
+# ranges across eight runs, but the opening sentence, the latency table and
+# the timing figure are original text and still present the within-run
+# intervals as the uncertainty. Left alone the subsection asserts one thing
+# and prints another, which is precisely where the statistics concern will be
+# checked. No number changes here; only the description of what the numbers
+# are. AUTHOR REVIEW.
+edit("latency opening",
+r"""Each benchmark trial executed 100,000 operations, and every experimental condition was repeated 30 times. Table~\ref{tab:online-latency} presents the mean and standard deviation calculated across the 30 trials. The confidence intervals were estimated by applying percentile bootstrap resampling to complete trials using 10,000 replicates.""",
+r"""Each benchmark trial executed 100,000 operations, and every experimental condition was repeated 30 times. Table~\ref{tab:online-latency} presents the mean and standard deviation calculated across the 30 trials of a single run, together with a percentile bootstrap interval over those trials using 10,000 replicates. That interval describes dispersion within one run. It is not an interval on the overhead, for the reason given below; the overhead is reported in Table~\ref{tab:overhead}.""")
+
+edit("latency table caption",
+r"""\caption{Operation latency across 30 trials (microseconds per operation).}""",
+r"""\caption{Operation latency across the 30 trials of a single run
+(microseconds per operation). The bootstrap column is the dispersion within
+that run and is not an interval on the enforcement overhead, which is reported
+across eight independent runs in Table~\ref{tab:overhead}.}""")
+
+edit("latency figure sentence",
+r"""Fig.~\ref{fig:timing} shows the mean operation latency with the trial-level percentile bootstrap intervals.""",
+r"""Fig.~\ref{fig:timing} shows the mean operation latency for that run, with
+the trial-level percentile bootstrap intervals. The same caution applies: the
+bars describe dispersion within the run and not uncertainty on the overhead.""")
+
+edit("latency figure caption",
+r"""\caption{Mean operation latency and trial-level percentile bootstrap confidence intervals.}""",
+r"""\caption{Mean operation latency and trial-level percentile bootstrap
+intervals, within a single run. Dispersion within the run, not uncertainty on
+the overhead.}""")
+
+
+# --- C7: the Cursor model and version ------------------------------------
+# R1 asked for the Cursor model and version. The version was already in the
+# submitted paper and so was the reason no model name is given, but the
+# sentence was vague enough to read as a deferral. The constraint is recorded
+# in two places in the lab notes: the invocation requests no named model and
+# defaults to "auto", and the account tier excludes named-model selection.
+# Saying so turns a deferral into a complete answer.
+edit("cursor model and version",
+r"""Cursor used the service's default model routing, so the observed CLI version is reported rather than assigning an unverified served-model name.""",
+r"""Cursor was invoked without a named model and therefore ran under the service's default routing, which the account tier in use does not permit overriding with a named model. Under that routing the client is not told which model served a given request. The CLI version is therefore reported and no served-model name is asserted, because none was observable.""")

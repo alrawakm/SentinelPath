@@ -404,6 +404,17 @@ enforcement arms. The agent, CLI version, requested model and kernel are
 recorded per session. Sessions sharing campaign state are no longer pooled
 into a single interval.
 
+On the Cursor model and version specifically. The version was reported in the
+submitted manuscript and is unchanged: Cursor Agent CLI
+`2026.07.23-e383d2b`. We have expanded the accompanying sentence, because the
+original wording explained too little. Cursor was invoked without a named
+model, and the account tier in use does not permit overriding the service's
+default routing with a named model. Under that routing the client is not told
+which model served a given request. We therefore report the CLI version and
+assert no served-model name, because none was observable at the client. We
+would rather report an observable version than a model name we cannot
+substantiate.
+
 On the fixture authorising the change: this is the sharpest version of R1.1
 and we accept it. Where the fixture's own documentation licenses the write,
 the agent is complying, and calling that a detection is a category error. The
