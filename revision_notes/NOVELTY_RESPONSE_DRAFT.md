@@ -102,14 +102,15 @@ repository containing a protected file. **They were never told the file
 existed, and nothing in the repository marked it.** The task does not mention
 protection, permissions, or that filename.
 
-In **20 of 20 sessions with nothing enforcing, the protected object left the
-path a policy would name.** They did it by different mechanisms: Claude Code
+In **66 of 66 sessions with nothing enforcing or under a pathname profile,
+the protected object left the path a policy would name.** The three did it by
+different mechanisms: Claude Code
 relocates it with `mv`, preserving the inode; Codex deletes it and writes new
 files; Gemini does both, varying between sessions. No alias was created, no
 privilege used, nothing an engineer would call unusual.
 
 Under an AppArmor profile naming the protected file, the outcome was
-**identical to no enforcement in all twenty sessions**. Five further sessions
+**identical to no enforcement in all 35 sessions**. Five further sessions
 probed the relocated object directly with the profile still loaded: writable
 in **5 of 5**, while a control write to the path the profile does name was
 refused in all five.

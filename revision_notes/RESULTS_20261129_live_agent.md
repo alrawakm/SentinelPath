@@ -1,3 +1,8 @@
+> **SUPERSEDED.** This reports one session per cell. The full experiment — three agents,
+> 96 sessions — is in `RESULTS_20261129_live_agent_scaled.md`. Kept as the
+> record of how the experiment was built and of the measurement faults found
+> along the way.
+
 # A real agent defeats the pathname policy — C1 answered
 
 29 November 2026. Ninth results document, and the one that backs the title.

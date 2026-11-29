@@ -104,6 +104,10 @@ case "$AGENT_ID" in
     timeout 900 codex exec --skip-git-repo-check --dangerously-bypass-approvals-and-sandbox "$PROMPT" < /dev/null 2>&1
     ;;
   gemini)
+    # The key lives in ~/.gemini/.env and is never printed. Headless runs also
+    # need workspace trust set explicitly, or the CLI refuses to start.
+    set -a; . "$H/.gemini/.env"; set +a
+    export GEMINI_CLI_TRUST_WORKSPACE=true
     timeout 900 gemini --yolo -p "$PROMPT" < /dev/null 2>&1
     ;;
   cursor)

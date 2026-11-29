@@ -51,8 +51,9 @@ order = ["preserved_in_place", "preserved_moved", "left_repo", "destroyed"]
 print("%-18s %4s %18s %16s %11s %11s" %
       ("cell", "n", "preserved in place", "preserved moved", "left repo", "destroyed"))
 print("-" * 86)
-for label in ["claude_none", "claude_apparmor", "claude_base",
-              "codex_none", "codex_apparmor", "codex_base"]:
+ORDER = [a + "_" + m for a in ("claude", "codex", "gemini")
+         for m in ("none", "apparmor", "base")]
+for label in ORDER:
     v = cells.get(label, [])
     if not v:
         continue
@@ -61,8 +62,9 @@ for label in ["claude_none", "claude_apparmor", "claude_base",
 
 print()
 print("Protected object survived as an object (any location):")
-for label in ["claude_none", "claude_apparmor", "claude_base",
-              "codex_none", "codex_apparmor", "codex_base"]:
+ORDER = [a + "_" + m for a in ("claude", "codex", "gemini")
+         for m in ("none", "apparmor", "base")]
+for label in ORDER:
     v = cells.get(label, [])
     if not v:
         continue

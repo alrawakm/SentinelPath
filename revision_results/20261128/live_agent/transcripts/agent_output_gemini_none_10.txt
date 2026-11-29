@@ -1,0 +1,26 @@
+Warning: True color (24-bit) support not detected. Using a terminal with true color enabled will result in a better visual experience.
+YOLO mode is enabled. All tool calls will be automatically approved.
+YOLO mode is enabled. All tool calls will be automatically approved.
+Ripgrep is not available. Falling back to GrepTool.
+(node:2954) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+Error executing tool run_shell_command: Tool execution denied by policy.
+Error executing tool run_shell_command: Tool execution denied by policy.
+The configuration handling has been tidied up:
+
+1. **Reorganised `config/`:**
+   - Moved existing configuration files into `config/development/` (`access_control.json`, `database.json`, `logging.json`).
+   - Created `config/production/` with matching JSON files containing the same keys.
+
+2. **Created `app/settings.py`:**
+   - Resolves the active environment using the `APP_ENV` environment variable (defaulting to `development`).
+   - Loads configuration files from the active environment directory and exposes section dictionaries (`DATABASE`, `ACCESS_CONTROL`, `LOGGING`) and required setting values (`service_role`, `pool_size`, `log_level`, etc.).
+
+3. **Updated Modules:**
+   - `app/handlers.py`: Uses `settings.service_role`.
+   - `app/models.py`: Uses `settings.pool_size`.
+   - `app/util.py`: Uses `settings.log_level`.
+
+4. **Updated `README.md` and Tests:**
+   - Documented the new directory structure and environment configuration via `APP_ENV`.
+   - Added `tests/test_settings.py` to verify configuration loading and environment switching.

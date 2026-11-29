@@ -51,13 +51,12 @@ advantage over label-based mandatory access control.
 
 **The claim that no agent had been tested is also met.** Three coding agents
 from three vendors were given an ordinary refactoring task in a repository
-containing the protected file. They were never told the file existed. In
-twenty of twenty sessions with nothing enforcing, the protected object left
-the path a policy would name — not through an alias, but through the
-reorganisation the task asked for. Under a pathname profile the outcome was
-identical in all twenty. Five further sessions confirmed the relocated object
-was then writable by a confined process, with a control showing the profile
-still denied the path it names.
+containing the protected file. They were never told the file existed. In every
+one of sixty-six sessions — with nothing enforcing, and again under a pathname
+profile — the protected object left the path a policy would name. Not through
+an alias, but through the reorganisation the task asked for. Five further
+sessions confirmed the relocated object was then writable by a confined
+process, with a control showing the profile still denied the path it names.
 
 **Three findings in this revision are unfavourable to us, and we report
 them.** The hook audit the reviewers asked for revealed that `truncate(2)`

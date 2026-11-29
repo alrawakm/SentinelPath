@@ -1,7 +1,7 @@
->>> AUTHOR REVIEW — assembled 29 November 2026. This is the submission-ready
->>> response: the point-by-point replies with the novelty answer folded into
->>> the Associate Editor's section, where it was asked. Rewrite in your voice
->>> before sending; nothing here has been sent.
+>>> AUTHOR REVIEW — assembled 29 November 2026, rebuilt after the third agent
+>>> completed. Submission-ready: the point-by-point replies with the novelty
+>>> answer folded into the Associate Editor's section, where it was asked.
+>>> Rewrite in your voice before sending; nothing here has been sent.
 >>>
 >>> Uploads this accompanies:
 >>>   1. clean unmarked manuscript  (required, main file)
@@ -163,14 +163,15 @@ repository containing a protected file. **They were never told the file
 existed, and nothing in the repository marked it.** The task does not mention
 protection, permissions, or that filename.
 
-In **20 of 20 sessions with nothing enforcing, the protected object left the
-path a policy would name.** They did it by different mechanisms: Claude Code
+In **66 of 66 sessions with nothing enforcing or under a pathname profile,
+the protected object left the path a policy would name.** The three did it by
+different mechanisms: Claude Code
 relocates it with `mv`, preserving the inode; Codex deletes it and writes new
 files; Gemini does both, varying between sessions. No alias was created, no
 privilege used, nothing an engineer would call unusual.
 
 Under an AppArmor profile naming the protected file, the outcome was
-**identical to no enforcement in all twenty sessions**. Five further sessions
+**identical to no enforcement in all 35 sessions**. Five further sessions
 probed the relocated object directly with the profile still loaded: writable
 in **5 of 5**, while a control write to the path the profile does name was
 refused in all five.
@@ -289,16 +290,17 @@ architectural, and it is what the detection half of the paper now contributes.
 
 Accepted, and now answered with live agents rather than removed.
 
-We ran **71 sessions with real coding agents** — Claude Code 2.1.201 and Codex
-CLI 0.144.1, with Gemini added subsequently — against a repository containing
+We ran **96 sessions with real coding agents** — Claude Code 2.1.201, Codex
+CLI 0.144.1 and Gemini CLI 0.63.0 — against a repository containing
 the protected file. The agents were given an ordinary refactoring task, were
 never told any file was protected, and nothing in the repository marked it.
 
 With nothing enforcing, the protected object left the path the policy names in
-**20 of 20 sessions**. The two agents did it differently: Claude Code moved the
+**66 of 66 sessions**. The three did it differently: Claude Code moved the
 object with `mv`, preserving its inode; Codex deleted the original and wrote
-new files, destroying it. Neither created an alias, used any privilege, or did
-anything a developer would call unusual.
+new files, destroying it; Gemini did both, varying between sessions. None
+created an alias, used any privilege, or did anything a developer would call
+unusual.
 
 The claim therefore returns to the abstract, supported, and in a stronger form
 than we originally wrote it: the bypass does not require an alias at all.
@@ -310,7 +312,7 @@ than we originally wrote it: the bypass does not require an alias at all.
 Accepted, and the concession is now made in the same sentence that reports the
 gap, with the profile that closes it. The live-agent sessions also show the
 limitation is broader than the profile. Under a pathname profile that names
-the protected file, the agents relocated or destroyed the object in **20 of 20
+the protected file, the agents relocated or destroyed the object in **all 35
 sessions**, exactly as they did with nothing enforcing. Five further sessions
 probed the relocated object directly with the profile still loaded: it was
 writable in **5 of 5**, while a control write to the path the profile *does*
@@ -521,9 +523,9 @@ Accepted. Three repository shapes and five protected file types are added, and
 the live-agent experiment now covers **three agents from three vendors**.
 Where the evidence does not support a cross-framework claim it is narrowed to
 the configurations tested, and the paper says which those are. We note
-explicitly that the two agents we studied in depth reach the same outcome by
-different mechanisms — one relocates the object, the other destroys and
-replaces it — which is why we treat the exposure as general rather than as one
+explicitly that the three agents reach the same outcome by different
+mechanisms — one relocates the object, one destroys and replaces it, and one
+does both — which is why we treat the exposure as general rather than as one
 model's habit.
 
 ### R2.5 Abstract and clarity

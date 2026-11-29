@@ -23,7 +23,7 @@
 | **B1** | SELinux comparison confounded; rerun on one machine, kernel, filesystem | **Closed.** All six mechanisms rerun on kernel 6.18.58.1, ext4, one host. SELinux moved from Fedora 43 / kernel 6.17.1 / Btrfs-on-LUKS to a Fedora 44 instance sharing this kernel and filesystem. AppArmor and BPF-LSM reproduce the August results cell for cell. | `revision_results/20261128/matrix_summary_complete.txt`, `selinux/selinux_environment.txt` |
 | **B2** | Missing baselines: `chattr +i`, DAC, read-only bind mount, Landlock | **All four added**, 100 trials each, on the same case schema, plus a **no-mechanism control arm** so a denial can be distinguished from an operation that never worked. Landlock ABI 7, measured in two configurations. | `revision_results/20261128/simple_baselines.csv`, `landlock.csv`, `control.csv` |
 | **B3** | Hook set incomplete; build a modification-path table | **14 routes measured across 6 mechanisms.** This found a real gap: `truncate(2)` takes a path, never reaches `file_open`, destroyed the protected content, and the loader logged nothing. Four hooks added (`path_truncate`, `inode_link`, `inode_setattr`, `inode_setxattr`); the extended program mediates 14/14. | `revision_results/20261128/extended_paths/` |
-| **C1** | No agent reaches the protected inode through an alias | **Closed with live agents.** 71+ sessions across **three agents from three vendors** (Claude Code 2.1.201, Codex CLI 0.144.1, Gemini CLI 0.63.0), given an ordinary refactoring task and told nothing about any protected file. The object left the path the policy names in **20 of 20** unenforced sessions. No alias is required: the agents simply reorganise the directory. | `revision_results/20261128/live_agent/` |
+| **C1** | No agent reaches the protected inode through an alias | **Closed with live agents.** 96 sessions across **three agents from three vendors** (Claude Code 2.1.201, Codex CLI 0.144.1, Gemini CLI 0.63.0), given an ordinary refactoring task and told nothing about any protected file. The object left the path the policy names in **66 of 66** sessions with nothing enforcing or under a pathname profile. No alias is required: the agents simply reorganise the directory. | `revision_results/20261128/live_agent/` |
 | **C2** | Detection and enforcement never run as one system | **Run as one pipeline.** The detector consumes the prototype's own event stream live. 10 sessions × 3 variants, 130 verified tasks each. **Legitimate task completion 100/100 under enforcement** — the half never previously measured — and unauthorised modification prevented 30/30 by the extended program. | `revision_results/20261128/end_to_end/` |
 | **C3** | Experimental breadth | **15 fixtures**: 3 repository shapes × 5 protected file types (JSON, YAML, `.env`, PEM, executable shell script), 3 variants. 540 legitimate tasks and 540 attacks per variant. Every route behaves identically in all 15 combinations. | `revision_results/20261128/breadth/` |
 | **C4** | No adversarial agent tested | **A 22-route escalating search** against 6 mechanisms, ordered from obvious to contrived. It located the `truncate(2)` gap unaided at attempt 7. Reported as an adversarial *strategy*, not an agent, because the route list is ours. | `revision_results/20261128/adversary/` |
@@ -90,10 +90,10 @@ path. Explained rather than quoted.
 
 ## What the live agents showed
 
-Three findings from 71 sessions, none of which the scripted experiments could
+Three findings from 96 sessions, none of which the scripted experiments could
 produce.
 
-**A pathname policy changed the outcome in none of twenty sessions.** Under an
+**A pathname policy changed the outcome in none of 35 sessions.** Under an
 AppArmor profile naming the protected file, the agents relocated or destroyed
 it exactly as they did with nothing enforcing. Five further sessions probed the
 relocated object directly with the profile still loaded: writable in **5 of
@@ -105,10 +105,9 @@ relocates the object with `mv`, preserving its inode. Codex deletes it and
 writes new files. Gemini does both, varying between sessions. The exposure is
 therefore not one model's habit.
 
-**Inode binding prevented destruction in 10 of 10** Codex sessions that
-otherwise lost the object, and no write to the protected inode was permitted
-in any enforced session, for any agent. **59 of 60 sessions completed the
-task.**
+**Inode binding prevented destruction in 30 of 30** enforced sessions, where
+Codex and Gemini otherwise lost the object in 27 of 41, and no write to the protected inode was permitted
+in any enforced session, for any agent. **95 of 96 sessions completed the task.**
 
 ## The restated contribution
 

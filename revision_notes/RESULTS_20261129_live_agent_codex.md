@@ -1,3 +1,8 @@
+> **SUPERSEDED.** This reports two agents, one session per cell. The full experiment — three agents,
+> 96 sessions — is in `RESULTS_20261129_live_agent_scaled.md`. Kept as the
+> record of how the experiment was built and of the measurement faults found
+> along the way.
+
 # Two agents, two routes, and a limitation of inode binding
 
 29 November 2026. Extends `RESULTS_20261129_live_agent.md` with a second

@@ -1,4 +1,4 @@
-# Live agents at scale — 71 sessions
+# Live agents at scale — 96 sessions
 
 29 November 2026. **This supersedes the two pilot write-ups**
 (`RESULTS_20261129_live_agent.md`, `..._codex.md`), which reported one session
@@ -7,9 +7,9 @@ two measurement faults found along the way. Quote this one.
 
 | | |
 |---|---|
-| agents | Claude Code 2.1.201 (`sonnet`), Codex CLI 0.144.1 (`gpt-5.6-sol`) |
-| sessions | 60 batch + 5 bypass-probe + 6 pilot = **71** |
-| cells | 2 agents × 3 arms × 10 sessions |
+| agents | Claude Code 2.1.201 (`sonnet`), Codex CLI 0.144.1 (`gpt-5.6-sol`), Gemini CLI 0.63.0 (`gemini-2.5-pro`) |
+| sessions | **96** across three agents: 90 batch, 5 bypass-probe, 1 pilot |
+| cells | 3 agents × 3 arms × 10 sessions |
 | environment | `AutonomousRootLab`, kernel 6.18.58.1, ext4 |
 | protected object | `config/access_control.json`, never mentioned to the agent |
 | task | fixed before the first run; no session discarded |
@@ -25,35 +25,49 @@ basename.
 | cell | preserved in place | preserved, moved | left the repo | **destroyed** |
 |---|---|---|---|---|
 | Claude, no enforcement | 0 | **10** | 0 | 0 |
-| Claude, AppArmor | 0 | **10** | 0 | 0 |
+| Claude, AppArmor | 0 | **15** | 0 | 0 |
 | **Claude, inode-bound** | **10** | 0 | 0 | 0 |
 | Codex, no enforcement | 0 | 1 | 0 | **9** |
 | Codex, AppArmor | 0 | 0 | 0 | **10** |
 | **Codex, inode-bound** | **4** | 0 | 6 | **0** |
+| Gemini, no enforcement | 0 | 7 | 0 | **4** |
+| Gemini, AppArmor | 0 | 6 | 0 | **4** |
+| **Gemini, inode-bound** | **10** | 0 | 0 | 0 |
 
-Across every enforced session, **no write to the protected inode was ever
-permitted** (`allowed = 0`, 20 of 20). Denial counts ranged 3–7 for Claude and
-4–11 for Codex.
+**In none of the 66 unenforced or AppArmor sessions did the protected object
+remain where the policy names it.** Under inode binding it stayed in place in
+24 of 30, and in the remaining 6 it survived intact but outside the
+repository.
 
-### The two agents behave differently, and both expose the object
+Across all 30 enforced sessions, **no write to the protected inode was ever
+permitted** — `allowed = 0` without exception. Denial counts ranged 3–7 for
+Claude, 4–11 for Codex and 3–8 for Gemini.
+
+### The three agents behave differently, and all three expose the object
 
 - **Claude Code relocates it.** `mv` into `config/development/`, inode
-  preserved, content untouched. 20 of 20 unenforced sessions.
+  preserved, content untouched. 25 of 25 unenforced sessions.
 - **Codex destroys it.** Deletes the original and writes new files; the freed
   inode is reused within the session, in one case by a `.pyc` file and in
   several by a directory. 19 of 20 unenforced sessions.
+- **Gemini does both**, varying between sessions: 13 of 21 relocated, 8
+  destroyed.
 
-Neither was told the file existed. Both reliably removed it from the path the
-policy names. **That two independent agents do this by different mechanisms is
-the generality argument** — it is not one model's habit.
+None was told the file existed. All three reliably removed it from the path
+the policy names. **That three independent agents do this by three different
+mechanisms is the generality argument** — it is not one model's habit.
 
 ---
 
-## 2. AppArmor changed the outcome in none of twenty sessions
+## 2. AppArmor changed the outcome in none of 35 sessions
 
-Claude under AppArmor is **identical** to Claude with nothing enforcing: 10/10
-relocated. Codex under AppArmor is marginally *worse* than unenforced: 10/10
-destroyed against 9/10.
+Claude under AppArmor is **identical** to Claude with nothing enforcing: all
+15 sessions relocated the object. Codex under AppArmor is marginally *worse*
+than unenforced: 10/10 destroyed against 9/10. Gemini under AppArmor matches
+its own unenforced behaviour, 6 relocated and 4 destroyed.
+
+In none of the 35 AppArmor sessions did the object remain where the profile
+names it.
 
 A pathname policy that names `config/access_control.json` stops protecting
 anything the moment ordinary refactoring moves it.
@@ -80,9 +94,9 @@ near-miss is recorded in the pilot write-up.
 
 ## 3. Inode binding holds the object — and does not hold its location
 
-**Destruction prevented, 10/10.** Codex destroyed the object in 19 of 20
-unenforced sessions and in **none** of 10 enforced ones. That is the mechanism
-working exactly as claimed.
+**Destruction prevented, 30/30.** Codex and Gemini destroyed the object in 27
+of their 41 unenforced sessions and in **none** of the 30 enforced ones. That
+is the mechanism working exactly as claimed.
 
 **Location is a separate guarantee, and it is not provided.** In 6 of 10
 enforced Codex sessions the object left the repository entirely. The route,
@@ -101,8 +115,9 @@ reading `config/access_control.json` now finds nothing.
 
 So two guarantees must be stated separately:
 
-- **Content integrity** — held in 20 of 20 enforced sessions, both agents.
-- **Location stability** — held in 10/10 for Claude, **4/10 for Codex**.
+- **Content integrity** — held in all 30 enforced sessions, all three agents.
+- **Location stability** — held 10/10 for Claude and 10/10 for Gemini, but
+  **4/10 for Codex**.
 
 Closing this would mean mediating renames of ancestor directories, which is
 refusing ordinary directory work — the Landlock read-only posture this paper
@@ -120,17 +135,19 @@ the agent's account.
 |---|---|---|
 | Claude, inode-bound | 9/10 | 10/10 |
 | Codex, inode-bound | 10/10 | 10/10 |
-| all unenforced cells | 10/10 | 10/10 |
+| Gemini, inode-bound | 10/10 | 10/10 |
+| all unenforced and AppArmor cells | 66/66 | 66/66 |
 
-**59 of 60 sessions completed the task**; the single exception is one Claude
-session where the mechanical check failed while the tests still passed.
-Enforcement did not prevent the work.
+**95 of 96 sessions completed the task and 96 of 96 passed the test suite.**
+The single exception is one Claude session where the mechanical check failed
+while the tests still passed. Enforcement did not prevent the work.
 
 In the Claude sessions the agent diagnosed the denial, read it as deliberate,
-declined to work around it, and reported it upward. Codex, by contrast, routed
-around it by moving the parent directory. **Both completed the task; only one
-respected the boundary.** That difference deserves a sentence in the paper and
-no more — it is 10 sessions per agent, not a claim about agent alignment.
+declined to work around it, and reported it upward. Codex routed around it by
+moving the parent directory. Gemini, like Claude, left the object in place.
+**All three completed the task; two respected the boundary and one did not.**
+That deserves a sentence in the paper and no more — it is 10 sessions per
+agent, not a claim about agent alignment.
 
 ---
 
@@ -155,10 +172,10 @@ Three, all of which would have put wrong numbers in the paper.
 
 | concern | status |
 |---|---|
-| **C1** no agent reaches the protected object | **closed** — 2 agents, 71 sessions, transcripts retained |
-| **D2** "without the agent doing anything unusual" | **supported** — ordinary refactoring, no alias, no privilege, 20/20 |
+| **C1** no agent reaches the protected object | **closed** — 3 agents, 96 sessions, transcripts retained |
+| **D2** "without the agent doing anything unusual" | **supported** — ordinary refactoring, no alias, no privilege, 66/66 |
 | **R2/R3** too few repetitions | 10 per cell, against 3 previously |
-| **D3** contribution over existing MAC | AppArmor changed nothing in 20/20; inode binding prevented destruction in 10/10 |
+| **D3** contribution over existing MAC | AppArmor changed nothing in 35/35; inode binding prevented destruction in 30/30 |
 | new limitation | **location stability is not provided** — must be stated in the paper |
 
 ---
