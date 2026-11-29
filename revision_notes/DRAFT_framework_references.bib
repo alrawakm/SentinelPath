@@ -1,0 +1,89 @@
+% >>> AUTHOR REVIEW -- new .bib entries for DRAFT_framework_section.tex.
+%
+% VERIFY THE TWO ARXIV ENTRIES BEFORE SUBMITTING. I read both through a
+% fetching tool against the arXiv abstract and HTML, not as PDFs. Confirm the
+% author lists, titles and identifiers, and add page or venue details if
+% either has since been published.
+%
+% The four documentation entries are cited for a specific capability claim
+% each, noted in a comment above the entry. Access dates are 29 November 2026.
+
+% Cited for: Landlock has no deny rules. A ruleset declares a handled access
+% set denied by default and grants access back per path hierarchy, so an
+% individual entry cannot be excluded from a directory-wide grant.
+@misc{linux2026landlock,
+  title        = {Landlock: unprivileged access control},
+  author       = {{The Linux Kernel Development Community}},
+  howpublished = {Linux kernel documentation, userspace API},
+  year         = {2026},
+  note         = {ABI version 7; accessed 29 November 2026},
+  url          = {https://docs.kernel.org/userspace-api/landlock.html}
+}
+
+% Cited for: Tetragon selectors match file arguments on path strings. The
+% documented operators for a file argument are Equal, NotEqual, Prefix,
+% Postfix, Mask, FileType and NotFileType; no inode or device+inode operator
+% is documented. Inode data appears in event metadata, not in selectors.
+@misc{cilium2026tetragon,
+  title        = {Tetragon tracing policy: selectors},
+  author       = {{Cilium Authors}},
+  howpublished = {Tetragon documentation},
+  year         = {2026},
+  note         = {Accessed 29 November 2026},
+  url          = {https://tetragon.io/docs/concepts/tracing-policy/selectors/}
+}
+
+% Cited for: KubeArmor names objects with matchPaths and matchDirectories and
+% delegates enforcement to AppArmor, SELinux or BPF-LSM.
+%
+% ALSO WORTH CITING SEPARATELY, for the hook-coverage discussion: the v0.9
+% release notes record that the BPF-LSM enforcer handled file-open events but
+% not inode-creation events, so operations such as touch succeeded on a
+% blocked path. That is independent precedent for the class of gap the hook
+% audit in this paper found. See
+% https://github.com/kubearmor/KubeArmor/wiki/v0.9-Release-Blog
+@misc{kubearmor2026policy,
+  title        = {KubeArmor security policy specification},
+  author       = {{KubeArmor Authors}},
+  howpublished = {KubeArmor documentation},
+  year         = {2026},
+  note         = {Accessed 29 November 2026},
+  url          = {https://github.com/kubearmor/KubeArmor/blob/main/getting-started/security_policy_specification.md}
+}
+
+% Cited for: Falco observes events and alerts on them; it does not block
+% before the operation completes, so enforcement properties do not apply.
+@misc{falco2026detection,
+  title        = {Falco: cloud-native runtime security},
+  author       = {{The Falco Authors}},
+  howpublished = {Falco project documentation},
+  year         = {2026},
+  note         = {Accessed 29 November 2026},
+  url          = {https://falco.org/}
+}
+
+% VERIFY. Cited for: ActPlane enforces agent-declared policy at BPF-LSM hooks
+% and expresses file rules as quoted path patterns; aliasing is not discussed.
+@misc{zheng2026actplane,
+  title         = {ActPlane: Programmable OS-Level Policy Enforcement for Agent Harnesses},
+  author        = {Zheng, Yusheng and others},
+  year          = {2026},
+  eprint        = {2606.25189},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CR},
+  note          = {AUTHOR LIST AND IDENTIFIER NOT INDEPENDENTLY VERIFIED}
+}
+
+% VERIFY. Cited for: measuring which of an agent's action paths a runtime
+% control can check, validated against kernel-level ground truth. Operates at
+% the tool-call layer rather than the kernel mechanism layer, which is why it
+% motivates rather than duplicates the modification-path table here.
+@misc{guardscope2026coverage,
+  title         = {guardscope: Measuring Which Actions Runtime Controls Check in LLM Agent Systems},
+  author        = {{Authors to be confirmed}},
+  year          = {2026},
+  eprint        = {2611.15223},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CR},
+  note          = {AUTHOR LIST NOT VERIFIED -- confirm before citing}
+}

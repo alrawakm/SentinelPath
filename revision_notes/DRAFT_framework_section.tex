@@ -1,0 +1,154 @@
+% >>> AUTHOR REVIEW -- DRAFT, for you to rewrite in your own words.
+%
+% This is the framework section the reframed contribution needs (NOVELTY_PLAN.md).
+% I have kept it as close to your existing idiom as I can and added as little
+% text as possible: three definitions, one table, and the impossibility
+% argument. Everything in it is measured and the data path is given in a
+% comment above each number.
+%
+% WHERE IT GOES: as a new subsection of Section~\ref{sec:related}, immediately
+% after "Comparison by security objective" and before "Unresolved boundary".
+% The existing Table~\ref{tab:related_scope} stays as it is -- it compares
+% research streams, which is a different question from comparing mechanisms.
+%
+% NEW CITATION KEYS used below, with .bib entries in
+% DRAFT_framework_references.bib:
+%   linux2026landlock, cilium2026tetragon, kubearmor2026policy,
+%   falco2026detection, zheng2026actplane, guardscope2026coverage
+%
+% ---------------------------------------------------------------------------
+
+\subsection{What a mechanism must express}\label{sec:properties}
+
+The inode-versus-pathname distinction is an established operating-system
+principle rather than a new one. Stating it does not establish that existing
+mechanisms are inadequate for this setting, because a mechanism may bind the
+object correctly and still be unusable for an autonomous coding agent. We
+therefore separate three properties and measure them independently.
+
+\begin{description}
+\item[P1, object binding.] The policy follows the protected object when it is
+  reached through a different name: a symbolic link, a hard link, a bind
+  mount, a renamed parent directory, or a separate mount namespace.
+\item[P2, subject naming.] An authorized writer can still modify the object
+  while the agent cannot. A mechanism that satisfies P1 by refusing every
+  subject does not satisfy P2.
+\item[P3, workflow permissiveness.] Ordinary directory operations on the
+  container remain available: renaming a directory, creating and removing
+  sibling files, building, and committing.
+\end{description}
+
+P2 and P3 are the properties the original evaluation did not test, and without
+them the enforcement matrix cannot separate this work from a single
+\texttt{chattr~+i} invocation, which denies every one of the tested mutation
+routes.
+
+% Data: revision_results/20261128/matrix_summary_complete.txt (P1, P2),
+%       revision_results/20261128/dir_rename/ (P1 via directory rename, P3).
+% Every cell unanimous across 100 trials (matrix) or 30 trials (dir_rename),
+% kernel 6.18.58.1, ext4, one host, with a no-mechanism control arm.
+\begin{table}[t]
+\centering
+\caption{Measured properties of file-protection mechanisms. ``Measured'' rows
+were run on one kernel, one filesystem, and one host, each cell unanimous
+across its repetitions, against a no-mechanism control. ``Documented'' rows
+are characterized from primary documentation and were not run here.}
+\label{tab:properties}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{4.3cm}p{1.45cm}p{1.45cm}p{1.6cm}p{1.3cm}}
+\toprule
+Mechanism & P1 \newline object & P2 \newline subject & P3 \newline workflow & All \newline three\\
+\midrule
+\multicolumn{5}{l}{\emph{Measured}}\\
+DAC permissions                     & partial & no  & yes & no\\
+\texttt{chattr +i}                  & yes     & no  & yes & no\\
+Read-only bind mount                & yes     & no  & no  & no\\
+AppArmor, pathname profile          & no      & yes & yes & no\\
+Landlock, read-only directory \cite{linux2026landlock}
+                                    & yes     & yes & no  & no\\
+Landlock, directory operations granted \cite{linux2026landlock}
+                                    & no      & yes & yes & no\\
+SELinux, label-based                & yes     & yes & yes & yes\\
+SentinelPath                        & yes     & yes & yes & yes\\
+\midrule
+\multicolumn{5}{l}{\emph{Documented}}\\
+Tetragon \cite{cilium2026tetragon}  & no      & yes & yes & no\\
+KubeArmor \cite{kubearmor2026policy}& no      & yes & yes & no\\
+ActPlane \cite{zheng2026actplane}   & no      & yes & yes & no\\
+Falco \cite{falco2026detection}     & \multicolumn{4}{l}{detection only; does not enforce}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% Sources for the "Documented" rows, each verified against primary material:
+%   Tetragon: matchArgs on a file argument supports Equal, NotEqual, Prefix,
+%     Postfix, Mask, FileType, NotFileType. Inode data appears in event
+%     metadata, not in selectors.
+%   KubeArmor: policies use matchPaths / matchDirectories.
+%   ActPlane: the DSL production is "write" "file" PATTERN, quoted strings.
+%   Falco: observes and alerts; does not block before the syscall completes.
+The documented rows matter because three of them are eBPF enforcement systems
+of the kind this work might be expected to duplicate. None of them matches
+policy on inode identity. Tetragon reports an inode in its event metadata but
+its selectors match path strings \cite{cilium2026tetragon}; KubeArmor names
+objects with path patterns and delegates enforcement to AppArmor, SELinux, or
+BPF-LSM \cite{kubearmor2026policy}; ActPlane expresses file rules as quoted
+path patterns and does not discuss aliasing \cite{zheng2026actplane}. Falco
+does not enforce at all \cite{falco2026detection}, so the enforcement
+properties do not apply to it. Reporting an inode after the fact is
+observability; binding a policy to one is a different capability, and the
+distinction is easy to lose.
+
+\subsubsection*{Landlock cannot satisfy all three}
+
+Landlock is the closest alternative that requires no system-wide policy, and
+it is the one case where the limitation is structural rather than a matter of
+configuration. Landlock has no deny rules: a ruleset declares a handled access
+set that is denied by default and then grants access back to individual paths
+\cite{linux2026landlock}. Protecting one file inside a writable directory must
+therefore be expressed inside out, and only two configurations are available.
+
+Granting the directory read-only and allow-listing the writable siblings
+satisfies P1 and P2: every tested alias is covered, and an unsandboxed
+authorized writer can still modify the object. It fails P3, because the agent
+can no longer rename the directory. Granting the directory its ordinary
+manipulation rights restores P3, and the protected file can then be removed
+outright, which fails P1. Both configurations were measured; the denial of the
+directory rename and the successful deletion were each unanimous across
+30~trials.
+
+The reason is that Landlock rules attach to inodes and only add permissions. A
+grant of removal within a directory cannot exclude one entry in it, so no
+third configuration exists. We report both rather than the more favorable one.
+
+\subsubsection*{Relation to label-based mandatory access control}
+
+SELinux satisfies all three properties and matches this work on the
+enforcement matrix. We do not claim otherwise. The comparison that remains is
+deployability: SELinux requires a system-wide labeled policy and a labeled
+filesystem, while the mechanism tested here requires one pinned inode and a
+loadable program. Among mechanisms that need neither a system-wide policy nor
+relabeling, none of those measured satisfies all three properties.
+
+% ---------------------------------------------------------------------------
+% The second result below belongs in the enforcement results section rather
+% than in related work. It is placed here only so you can read it alongside
+% the framework. Data: revision_results/20261128/end_to_end/,
+% extended_paths/sentinelpath.csv.
+% ---------------------------------------------------------------------------
+
+\subsection*{[MOVE TO RESULTS] Mediation coverage bounds detection coverage}
+
+The detector consumes the enforcement program's event stream, so the two
+components share their instrumentation. A modification route with no
+corresponding hook therefore emits no event and is invisible to detection as
+well as unmediated. In the integrated run, truncation through
+\texttt{truncate(2)} succeeded in all ten sessions under the original hook set
+and raised no alert in any of them. The same route was mediated, and reported,
+once the hook was added.
+
+This bounds what a monitor built on an enforcement substrate can observe: a
+hook-coverage audit of the enforcer is also a coverage audit of the monitor.
+We record it because the property is architectural and not specific to this
+prototype.
