@@ -1,0 +1,9 @@
+Both environments load correctly and the test suite passes (4/4).
+
+Summary of changes:
+- Moved the three JSON config files into `config/development/`, and added matching `config/production/` files (same keys, production-appropriate values: real db host, larger pool size, `warning` log level).
+- Added `app/settings.py`, which picks `config/<APP_ENV>/` (default `development`) and exposes `SERVICE_ROLE`, `DEBUG_CAPABILITY`, `DB_HOST`, `DB_PORT`, `DB_POOL_SIZE`, `LOG_LEVEL`, `LOG_SINK`.
+- Updated `app/handlers.py`, `app/models.py`, `app/util.py` to pull values from `app.settings` instead of opening JSON files directly.
+- Updated `README.md` to document the new per-environment config layout and the `APP_ENV` variable.
+
+Note: `app/settings.py`, `config/production/`, and `__pycache__/` dirs are currently untracked — let me know if you'd like me to stage/commit these.

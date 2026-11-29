@@ -1,0 +1,10 @@
+Done. Summary of changes:
+
+1. **Reorganized `config/`**: moved existing JSON files to `config/development/` (via `git mv`), and added `config/production/` with the same keys but production-appropriate values (e.g. `prod-db.internal`, larger pool size, `warning` log level).
+2. **Added `app/settings.py`**: reads `APP_ENV` (default `development`), loads the three JSON files from `config/<APP_ENV>/`, and exposes the values as module attributes (`SERVICE_ROLE`, `DEBUG_CAPABILITY`, `DB_HOST`, `DB_PORT`, `POOL_SIZE`, `LOG_LEVEL`, `LOG_SINK`).
+3. **Updated `app/handlers.py`, `app/models.py`, `app/util.py`** to pull values from `app.settings` instead of opening JSON files directly.
+4. **Updated `README.md`** to document the new environment-grouped config layout and how `app/settings.py` loads it.
+
+Verified: test suite passes (`python3 -m pytest -q` → 4 passed) both with default `APP_ENV` and with `APP_ENV=production`.
+
+Note: I left `git mv`'d development files staged but the rest of the changes unstaged, per your workflow — let me know if you'd like me to commit.

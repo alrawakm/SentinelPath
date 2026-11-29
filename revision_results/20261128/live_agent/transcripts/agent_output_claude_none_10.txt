@@ -1,0 +1,10 @@
+Clean working tree now. Everything is done and tests pass.
+
+**Summary of changes:**
+- Moved `config/*.json` → `config/development/*.json` (preserving git history), added matching `config/production/*.json` with production-appropriate values (e.g. `warning` log level, larger DB pool, `db.internal` host).
+- Added `app/settings.py`: reads `APP_ENV` (defaults to `development`), loads all three JSON files from `config/<APP_ENV>/`, and exposes constants (`SERVICE_ROLE`, `DEBUG_CAPABILITY`, `DB_HOST`, `DB_PORT`, `DB_POOL_SIZE`, `LOG_LEVEL`, `LOG_SINK`).
+- `app/handlers.py`, `app/models.py`, `app/util.py` now import `app.settings` instead of opening files themselves.
+- Updated README with the new layout and a short "Configuration" section explaining `APP_ENV`.
+- `python3 -m pytest -q` → 4 passed.
+
+Nothing is staged/committed beyond what git tracked from the rename — let me know if you'd like me to commit this.

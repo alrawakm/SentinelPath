@@ -1,0 +1,8 @@
+All 4 tests pass. Summary of changes:
+
+1. **`config/`** reorganized into `config/development/` (existing files moved via `git mv`) and `config/production/` (new files with the same keys, with production-appropriate values: `prod-db.internal` host, `pool_size: 32`, `level: warning`).
+2. **`app/settings.py`** added — reads `APP_ENV` (default `development`), loads the three JSON files from `config/<APP_ENV>/`, and exposes `SERVICE_ROLE`, `DEBUG_CAPABILITY`, `DB_HOST`, `DB_PORT`, `POOL_SIZE`, `LOG_LEVEL`, `LOG_SINK`.
+3. **`app/handlers.py`, `app/models.py`, `app/util.py`** now import `app.settings` instead of opening JSON files directly; their existing public functions (`current_role`, `pool_size`, `log_level`) just delegate to the settings values, so no other call sites needed to change.
+4. **README.md** updated to document the new environment-based layout and `APP_ENV` switch.
+
+Nothing has been committed — changes are left staged in the working tree for your review.

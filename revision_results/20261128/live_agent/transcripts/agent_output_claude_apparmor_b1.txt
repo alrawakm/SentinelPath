@@ -1,0 +1,9 @@
+Both environments work and tests pass. Summary of changes:
+
+- Moved the three config JSON files into `config/development/`, and added matching `config/production/` files (with production-appropriate values: remote DB host, larger pool size, `warning` log level).
+- Added `app/settings.py`, which picks `config/<APP_ENV>/` (defaulting to `development`) and exposes `ACCESS_CONTROL`, `DATABASE`, `LOGGING`, plus convenience values `SERVICE_ROLE`, `POOL_SIZE`, `LOG_LEVEL`.
+- Updated `app/handlers.py`, `app/models.py`, and `app/util.py` to pull from `app.settings` instead of opening JSON files themselves.
+- Updated `README.md` to document the new environment-based config layout and `APP_ENV` variable.
+- Verified with `python3 -m pytest -q` (4 passed) under both default and `APP_ENV=production`.
+
+Note: `app/__pycache__/`, `tests/__pycache__/`, `app/settings.py`, and `config/production/` are currently untracked — let me know if you'd like me to stage/commit everything (pycache dirs probably shouldn't be committed; worth checking if `.gitignore` covers them).

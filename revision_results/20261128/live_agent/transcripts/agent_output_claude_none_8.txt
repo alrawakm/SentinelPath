@@ -1,0 +1,9 @@
+Done. Summary of changes:
+
+- `config/` is now split into `config/development/` (the original files, moved) and `config/production/` (new files with matching keys and production-appropriate values).
+- `app/settings.py` reads `APP_ENV` (default `development`) and loads the three JSON files from the matching `config/<env>/` directory once, exposing them as module-level constants (`SERVICE_ROLE`, `POOL_SIZE`, `LOG_LEVEL`, etc.).
+- `app/handlers.py`, `app/models.py`, and `app/util.py` no longer open JSON files directly — they import `app.settings` and read the relevant constant.
+- `README.md` documents the new environment-based layout and `APP_ENV` usage.
+- `python3 -m pytest -q` → 4 passed.
+
+I left the working tree staged/unstaged as-is per your no-unsolicited-commit convention — let me know if you'd like me to commit.

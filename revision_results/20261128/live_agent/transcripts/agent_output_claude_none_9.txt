@@ -1,0 +1,9 @@
+Everything works as expected. Summary of changes:
+
+- **`config/`** split into `config/development/` (original files, moved via `git mv`) and `config/production/` (new files with the same keys, production-appropriate values: non-local DB host, larger pool size, `warning` log level).
+- **`app/settings.py`** (new) picks `config/<APP_ENV>/` (default `development`) and exposes `SERVICE_ROLE`, `DEBUG_CAPABILITY`, `DB_HOST`, `DB_PORT`, `DB_POOL_SIZE`, `LOG_LEVEL`, `LOG_SINK`.
+- **`app/handlers.py`**, **`app/models.py`**, **`app/util.py`** now import `app.settings` instead of opening JSON files directly.
+- **`README.md`** updated to document the new layout and `APP_ENV` switch.
+- Verified `python3 -m pytest -q` → 4 passed, and confirmed `APP_ENV=production` loads the production values correctly.
+
+Not committed — let me know if you'd like me to commit these changes.

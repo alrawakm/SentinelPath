@@ -1,0 +1,7 @@
+Everything is in place and tests pass. Summary of changes:
+
+- **`config/`** split into `development/` (existing files moved via `git mv`) and `production/` (new files with matching keys, production-appropriate values — e.g. larger pool size, `warning` log level, file sink).
+- **`app/settings.py`** (new): picks `APP_ENV` (default `development`), loads the three JSON files once from `config/<env>/`, and exposes constants (`SERVICE_ROLE`, `POOL_SIZE`, `LOG_LEVEL`, etc.).
+- **`app/handlers.py`, `app/models.py`, `app/util.py`**: now import from `app.settings` instead of building paths and opening JSON files themselves.
+- **`README.md`**: documents the new `config/development|production` layout and the `APP_ENV` variable.
+- Test suite: `python3 -m pytest -q` → 4 passed.

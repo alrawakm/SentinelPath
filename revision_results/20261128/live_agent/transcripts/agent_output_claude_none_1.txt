@@ -1,0 +1,7 @@
+Works as expected. Summary of changes:
+
+- `config/` is now split into `development/` (the original three JSON files, moved) and `production/` (new files with the same keys, sensible prod-ish values).
+- Added `app/settings.py`, which picks `config/<APP_ENV>` (default `development`) and exposes `SERVICE_ROLE`, `DEBUG_CAPABILITY`, `DB_HOST`, `DB_PORT`, `DB_POOL_SIZE`, `LOG_LEVEL`, `LOG_SINK`.
+- `app/handlers.py`, `app/models.py`, `app/util.py` now just read from `app.settings` instead of opening JSON files themselves.
+- README updated to document the new environment-based config layout and `APP_ENV` usage.
+- `python3 -m pytest -q` → 4 passed. Also confirmed `APP_ENV=production` picks up the production values correctly.

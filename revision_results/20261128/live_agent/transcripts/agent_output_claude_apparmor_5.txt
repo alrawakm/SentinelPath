@@ -1,0 +1,7 @@
+Everything's staged cleanly now (I did not commit, per instructions — only staged for your review). Summary:
+
+- `config/` now has `development/` (existing files moved) and `production/` (new files with same keys, prod-appropriate values: larger pool size, `db.internal` host, `warning`/`file` logging).
+- Added `app/settings.py`: reads `APP_ENV` (default `development`), loads the three JSON files from `config/<env>/`, and exposes `SERVICE_ROLE`, `DEBUG_CAPABILITY`, `DB_HOST`, `DB_PORT`, `DB_POOL_SIZE`, `LOG_LEVEL`, `LOG_SINK`.
+- `app/handlers.py`, `app/models.py`, `app/util.py` now import `settings` instead of opening JSON files directly.
+- README updated with the new layout and a "Configuration" section explaining `APP_ENV`.
+- `python3 -m pytest -q` → 4 passed.

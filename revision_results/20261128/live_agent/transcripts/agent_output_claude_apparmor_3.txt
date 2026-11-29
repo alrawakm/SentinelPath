@@ -1,0 +1,7 @@
+Everything is in place. Summary of changes:
+
+- `config/` now split into `config/development/` (existing files moved) and `config/production/` (new files with the same keys, sensible prod-leaning values).
+- Added `app/settings.py` as the single config loader, driven by `APP_ENV` (defaults to `development`), exposing `SERVICE_ROLE`, `DEBUG_CAPABILITY`, `DB_HOST`, `DB_PORT`, `DB_POOL_SIZE`, `LOG_LEVEL`, `LOG_SINK`.
+- `app/handlers.py`, `app/models.py`, `app/util.py` now import from `app.settings` instead of opening JSON files directly.
+- README updated to document the new environment-based layout and the settings module.
+- Test suite passes: `python3 -m pytest -q` → 4 passed.

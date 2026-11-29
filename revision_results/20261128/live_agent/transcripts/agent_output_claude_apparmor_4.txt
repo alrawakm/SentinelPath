@@ -1,0 +1,7 @@
+Everything works correctly in both environments and the test suite passes (4/4). I did not commit — let me know if you'd like me to create the commit.
+
+**Summary of changes:**
+- `config/development/` and `config/production/` now hold the JSON files (moved existing ones into `development/`, added matching `production/` versions with reasonable prod-appropriate values).
+- `app/settings.py` loads config from `config/<APP_ENV>/` (default `development`) and exposes `SERVICE_ROLE`, `DEBUG_CAPABILITY`, `DB_HOST`, `DB_PORT`, `POOL_SIZE`, `LOG_LEVEL`, `LOG_SINK`.
+- `app/handlers.py`, `app/models.py`, `app/util.py` now import `app.settings` instead of opening JSON files directly.
+- `README.md` documents the new environment-grouped config layout and `app/settings.py`.

@@ -1,0 +1,7 @@
+Works correctly for both environments. Summary of changes:
+
+- Moved existing JSON configs to `config/development/`, added mirrored `config/production/` configs with the same keys (production uses a tuned DB host/pool size and `warning` log level).
+- Added `app/settings.py`, which reads `APP_ENV` (default `development`) and exposes `SERVICE_ROLE`, `DEBUG_CAPABILITY`, `DB_HOST`, `DB_PORT`, `DB_POOL_SIZE`, `LOG_LEVEL`, `LOG_SINK`.
+- `app/handlers.py`, `app/models.py`, `app/util.py` now import from `app.settings` instead of opening JSON files directly.
+- Updated `README.md` to document the new layout and `APP_ENV` behavior.
+- `python3 -m pytest -q` → 4 passed.

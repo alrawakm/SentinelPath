@@ -1,0 +1,10 @@
+Everything works as expected — both environments load correctly and the test suite passes.
+
+Summary of changes:
+- `config/` split into `config/development/` (existing JSON files moved there) and `config/production/` (new files, same keys, production-appropriate values: prod DB host/larger pool, `warning` log level).
+- Added `app/settings.py`: reads `APP_ENV` (default `development`), loads the three JSON files from `config/<env>/`, and exposes `SERVICE_ROLE`, `DEBUG_CAPABILITY`, `DB_HOST`, `DB_PORT`, `POOL_SIZE`, `LOG_LEVEL`, `LOG_SINK`.
+- `app/handlers.py`, `app/models.py`, `app/util.py` now import from `app.settings` instead of opening JSON files directly.
+- README updated to document the new environment-based config layout and `APP_ENV` variable.
+- `python3 -m pytest -q` → 4 passed.
+
+Nothing has been committed — let me know if you'd like me to commit these changes.

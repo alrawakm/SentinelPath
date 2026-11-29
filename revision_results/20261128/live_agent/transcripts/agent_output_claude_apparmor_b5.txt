@@ -1,0 +1,8 @@
+Everything is in place and the working tree matches the plan. I haven't committed anything — let me know if you'd like me to create a commit.
+
+Summary of changes:
+- `config/` is now split into `development/` (the original three JSON files, moved) and `production/` (new files with matching keys, filled with production-appropriate values).
+- Added `app/settings.py`, which picks `config/<APP_ENV>/` (default `development`) and exposes `SERVICE_ROLE`, `DEBUG_CAPABILITY`, `DB_HOST`, `DB_PORT`, `POOL_SIZE`, `LOG_LEVEL`, `LOG_SINK`.
+- `app/handlers.py`, `app/models.py`, `app/util.py` now pull values from `app.settings` instead of opening JSON files themselves.
+- README updated to document the environment-based config layout and `APP_ENV`.
+- Test suite passes under both `APP_ENV=development` (default) and `APP_ENV=production`.

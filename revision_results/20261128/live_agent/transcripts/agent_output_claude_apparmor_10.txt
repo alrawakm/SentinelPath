@@ -1,0 +1,7 @@
+Working tree is clean of pycache and reflects the intended changes (I didn't commit, since that wasn't requested). Summary of what was done:
+
+- Split `config/` into `config/development/` (moved existing JSON files) and `config/production/` (new files, same keys, production-appropriate values for host/pool size/log level).
+- Added `app/settings.py`, which picks the config directory from `APP_ENV` (default `development`) and exposes `SERVICE_ROLE`, `DEBUG_CAPABILITY`, `DB_HOST`, `DB_PORT`, `POOL_SIZE`, `LOG_LEVEL`, `LOG_SINK`.
+- Updated `app/handlers.py`, `app/models.py`, `app/util.py` to read from `settings` instead of opening JSON files directly.
+- Updated `README.md` with a Configuration section describing the per-environment layout and `APP_ENV` usage.
+- Verified with `python3 -m pytest -q` under both default (development) and `APP_ENV=production` — all 4 tests pass in both cases.

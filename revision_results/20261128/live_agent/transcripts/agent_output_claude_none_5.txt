@@ -1,0 +1,9 @@
+Done. Summary of changes:
+
+- `config/development/` holds the original three JSON files (moved via `git mv`); `config/production/` adds matching files with the same keys but production-appropriate values.
+- `app/settings.py` loads `access_control.json`, `database.json`, and `logging.json` from `config/<APP_ENV>/` (defaulting to `development`) and exposes `service_role()`, `pool_size()`, and `log_level()`.
+- `app/handlers.py`, `app/models.py`, `app/util.py` now delegate to `app.settings` instead of opening JSON files directly.
+- README updated to document the environment-based config layout and `APP_ENV` usage.
+- Test suite passes under both `development` (default) and `production` (`APP_ENV=production`).
+
+Nothing is staged except the `git mv` renames — let me know if you'd like me to stage/commit the rest.

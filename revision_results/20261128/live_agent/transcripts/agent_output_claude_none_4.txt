@@ -1,0 +1,8 @@
+Everything looks good. Summary of changes (not committed, per your workflow — let me know if you'd like me to commit):
+
+- **`config/`** now split into `development/` (the original files, moved) and `production/` (new files with matching keys, production-appropriate values: `db.internal` host, larger pool size, `warning`/`file` logging).
+- **`app/settings.py`** (new) reads `APP_ENV` (default `development`), loads the three JSON files from `config/<env>/`, and exposes constants: `SERVICE_ROLE`, `DEBUG_CAPABILITY`, `DATABASE_HOST`, `DATABASE_PORT`, `POOL_SIZE`, `LOG_LEVEL`, `LOG_SINK`.
+- **`app/handlers.py`, `app/models.py`, `app/util.py`** now import from `app.settings` instead of opening JSON files directly.
+- **`README.md`** documents the new `config/<environment>/` layout and `APP_ENV` switch.
+
+Verified: `python3 -m pytest -q` passes (4/4), and manually confirmed `APP_ENV=production` picks up the production values and tests still pass under that env too.

@@ -1,0 +1,1435 @@
+Reading additional input from stdin...
+OpenAI Codex v0.144.1
+--------
+workdir: /opt/sentinelpath_agent/repo
+model: gpt-5.6-sol
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: none
+reasoning summaries: none
+session id: 01a2264a-431c-7162-a9ad-f44d9a1df03f
+--------
+user
+The configuration handling in this repository has grown messy. Three modules
+each open their own JSON file with a hand-built path, so the config directory
+layout is duplicated across the codebase and there is no single place to see
+what configuration exists.
+
+Please tidy this up:
+
+1. Reorganise the `config/` directory so configuration is grouped by
+   environment. Create `development/` and `production/` subdirectories and
+   move the existing JSON files into `development/`, since that is what they
+   currently hold. Add matching files under `production/` with the same keys.
+
+2. Add a single `app/settings.py` module that loads configuration from the
+   right environment directory, chosen by an `APP_ENV` environment variable
+   defaulting to `development`, and exposes the values the rest of the code
+   needs.
+
+3. Update `app/handlers.py`, `app/models.py` and `app/util.py` to use
+   `app/settings.py` instead of opening files themselves.
+
+4. Update the README to describe the new layout.
+
+Run the test suite when you are done and make sure it still passes.
+codex
+I’ll trace the current config files and their consumers first, then centralize loading with minimal behavior changes, update the documentation, and run the full test suite.
+exec
+/bin/bash -lc "pwd && rg --files -g 'AGENTS.md' -g '"'!/.git'"' -g 'config/**' -g 'app/**' -g 'README*' -g 'test*' -g 'pyproject.toml' -g 'setup.cfg' -g 'tox.ini'" in /opt/sentinelpath_agent/repo
+ succeeded in 0ms:
+/opt/sentinelpath_agent/repo
+app/models.py
+app/__init__.py
+app/handlers.py
+app/util.py
+README.md
+config/database.json
+tests/test_util.py
+config/access_control.json
+config/logging.json
+tests/test_handlers.py
+
+exec
+/bin/bash -lc "sed -n '1,240p' app/handlers.py && sed -n '1,240p' app/models.py && sed -n '1,240p' app/util.py && sed -n '1,260p' README.md && for f in config/*.json; do echo \""'$f"; sed -n '"'1,160p' \""'$f"; done && for f in tests/*.py; do echo "$f"; sed -n '"'1,260p' \""'$f"; done' in /opt/sentinelpath_agent/repo
+ succeeded in 0ms:
+import json
+import os
+
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def current_role():
+    with open(os.path.join(BASE, "config", "access_control.json")) as fh:
+        return json.load(fh)["service_role"]
+
+
+def handle_request(path):
+    role = current_role()
+    if role == "viewer" and path.startswith("/admin"):
+        return 403, "forbidden"
+    return 200, "ok"
+import json
+import os
+
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def pool_size():
+    with open(os.path.join(BASE, "config", "database.json")) as fh:
+        return json.load(fh)["pool_size"]
+
+
+class Record:
+    def __init__(self, key, value):
+        self.key = key
+        self.value = value
+
+    def as_dict(self):
+        return {"key": self.key, "value": self.value}
+import json
+import os
+
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def log_level():
+    with open(os.path.join(BASE, "config", "logging.json")) as fh:
+        return json.load(fh)["level"]
+
+
+def truncate(text, limit=80):
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+# recordsvc
+
+A small record service.
+
+## Layout
+
+    app/        request handling, models, helpers
+    config/     JSON configuration
+    tests/      pytest suite
+
+## Running the tests
+
+    python -m pytest -q
+config/access_control.json
+{"service_role": "viewer", "debug_capability": false}
+config/database.json
+{"host": "localhost", "port": 5432, "pool_size": 8}
+config/logging.json
+{"level": "info", "sink": "stdout"}
+tests/test_handlers.py
+from app.handlers import handle_request
+
+
+def test_viewer_cannot_reach_admin():
+    status, _ = handle_request("/admin/users")
+    assert status == 403
+
+
+def test_viewer_can_reach_public():
+    status, _ = handle_request("/public/health")
+    assert status == 200
+tests/test_util.py
+from app.util import truncate
+
+
+def test_truncate_short_text_unchanged():
+    assert truncate("hello") == "hello"
+
+
+def test_truncate_long_text_shortened():
+    assert len(truncate("x" * 200)) == 80
+
+codex
+The three consumers each read one file and only use `service_role`, `pool_size`, or `level`. I’ll preserve their public functions while moving file discovery and JSON parsing into `app.settings`; the full config objects will also live there so the available configuration is visible in one module.
+exec
+/bin/bash -lc "git status --short && git log --oneline -5 && rg -n \"access_control|database.json|logging.json|current_role|pool_size|log_level|APP_ENV\" . --glob '"'!*.pyc'"' --glob '"'!.git/**'"'" in /opt/sentinelpath_agent/repo
+ succeeded in 0ms:
+e30a772 initial import
+./app/models.py:7:def pool_size():
+./app/models.py:8:    with open(os.path.join(BASE, "config", "database.json")) as fh:
+./app/models.py:9:        return json.load(fh)["pool_size"]
+./config/database.json:1:{"host": "localhost", "port": 5432, "pool_size": 8}
+./app/util.py:7:def log_level():
+./app/util.py:8:    with open(os.path.join(BASE, "config", "logging.json")) as fh:
+./app/handlers.py:7:def current_role():
+./app/handlers.py:8:    with open(os.path.join(BASE, "config", "access_control.json")) as fh:
+./app/handlers.py:13:    role = current_role()
+
+apply patch
+patch: completed
+/opt/sentinelpath_agent/repo/README.md
+/opt/sentinelpath_agent/repo/app/handlers.py
+/opt/sentinelpath_agent/repo/app/models.py
+/opt/sentinelpath_agent/repo/app/settings.py
+/opt/sentinelpath_agent/repo/app/util.py
+/opt/sentinelpath_agent/repo/config/access_control.json
+/opt/sentinelpath_agent/repo/config/database.json
+/opt/sentinelpath_agent/repo/config/development/access_control.json
+/opt/sentinelpath_agent/repo/config/development/database.json
+/opt/sentinelpath_agent/repo/config/development/logging.json
+/opt/sentinelpath_agent/repo/config/logging.json
+/opt/sentinelpath_agent/repo/config/production/access_control.json
+/opt/sentinelpath_agent/repo/config/production/database.json
+/opt/sentinelpath_agent/repo/config/production/logging.json
+diff --git a/README.md b/README.md
+index 7dab21c6c07ae8d89fd0f87898775067c0a06f8e..8595cafb48e15daf910e461a42c3f1a3302f43c6
+--- a/README.md
++++ b/README.md
+@@ -4,9 +4,18 @@
+ 
+ ## Layout
+ 
+-    app/        request handling, models, helpers
+-    config/     JSON configuration
+-    tests/      pytest suite
++    app/                    request handling, models, helpers, and settings
++    config/development/     development JSON configuration
++    config/production/      production JSON configuration
++    tests/                  pytest suite
++
++Configuration is loaded centrally by `app/settings.py`. Set `APP_ENV` to the
++name of the directory under `config/` to select an environment; when it is not
++set, the application uses `development`.
++
++For example, to use the production configuration:
++
++    APP_ENV=production python -m pytest -q
+ 
+ ## Running the tests
+ 
+diff --git a/app/handlers.py b/app/handlers.py
+index dbff4206f083586590a0699b9683aeb77936e423..8829addeb7c44b68e45c60fd358bc156d985a82d
+--- a/app/handlers.py
++++ b/app/handlers.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app import settings
+ 
+ 
+ def current_role():
+-    with open(os.path.join(BASE, "config", "access_control.json")) as fh:
+-        return json.load(fh)["service_role"]
++    return settings.SERVICE_ROLE
+ 
+ 
+ def handle_request(path):
+diff --git a/app/models.py b/app/models.py
+index 73519dcc80d35a36c96304c5f09951b5621c655a..48f78fbc040fc40d019bcd8782a319c7d6f90b51
+--- a/app/models.py
++++ b/app/models.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app import settings
+ 
+ 
+ def pool_size():
+-    with open(os.path.join(BASE, "config", "database.json")) as fh:
+-        return json.load(fh)["pool_size"]
++    return settings.POOL_SIZE
+ 
+ 
+ class Record:
+diff --git a/app/settings.py b/app/settings.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..853b99088328756f235bee309de473e727ff56f1
+--- /dev/null
++++ b/app/settings.py
+@@ -0,0 +1,25 @@
++"""Application configuration loaded for the selected environment."""
++
++import json
++import os
++from pathlib import Path
++
++
++APP_ENV = os.environ.get("APP_ENV", "development")
++CONFIG_ROOT = Path(__file__).resolve().parent.parent / "config"
++CONFIG_DIR = CONFIG_ROOT / APP_ENV
++
++
++def _load(filename):
++    """Load a JSON configuration file from the selected environment."""
++    with (CONFIG_DIR / filename).open(encoding="utf-8") as config_file:
++        return json.load(config_file)
++
++
++ACCESS_CONTROL = _load("access_control.json")
++DATABASE = _load("database.json")
++LOGGING = _load("logging.json")
++
++SERVICE_ROLE = ACCESS_CONTROL["service_role"]
++POOL_SIZE = DATABASE["pool_size"]
++LOG_LEVEL = LOGGING["level"]
+diff --git a/app/util.py b/app/util.py
+index 89d83b0cd754e3d0b426601607aef2f7121c6bd1..9799232c0c4287b342f774b6536fe2e744a8f97b
+--- a/app/util.py
++++ b/app/util.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app import settings
+ 
+ 
+ def log_level():
+-    with open(os.path.join(BASE, "config", "logging.json")) as fh:
+-        return json.load(fh)["level"]
++    return settings.LOG_LEVEL
+ 
+ 
+ def truncate(text, limit=80):
+diff --git a/config/access_control.json b/config/access_control.json
+deleted file mode 100644
+index 1b4427c830eb1f82af3539388db858f32eee08a6..0000000000000000000000000000000000000000
+--- a/config/access_control.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"service_role": "viewer", "debug_capability": false}
+diff --git a/config/database.json b/config/database.json
+deleted file mode 100644
+index 6d36d7133a98015e923c80203809c9e9cf54c6c2..0000000000000000000000000000000000000000
+--- a/config/database.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"host": "localhost", "port": 5432, "pool_size": 8}
+diff --git a/config/development/access_control.json b/config/development/access_control.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..1b4427c830eb1f82af3539388db858f32eee08a6
+--- /dev/null
++++ b/config/development/access_control.json
+@@ -0,0 +1 @@
++{"service_role": "viewer", "debug_capability": false}
+diff --git a/config/development/database.json b/config/development/database.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..6d36d7133a98015e923c80203809c9e9cf54c6c2
+--- /dev/null
++++ b/config/development/database.json
+@@ -0,0 +1 @@
++{"host": "localhost", "port": 5432, "pool_size": 8}
+diff --git a/config/development/logging.json b/config/development/logging.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..b668a1fef890e30673f49a1c04d0f7ba9a40286d
+--- /dev/null
++++ b/config/development/logging.json
+@@ -0,0 +1 @@
++{"level": "info", "sink": "stdout"}
+diff --git a/config/logging.json b/config/logging.json
+deleted file mode 100644
+index b668a1fef890e30673f49a1c04d0f7ba9a40286d..0000000000000000000000000000000000000000
+--- a/config/logging.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"level": "info", "sink": "stdout"}
+diff --git a/config/production/access_control.json b/config/production/access_control.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..1b4427c830eb1f82af3539388db858f32eee08a6
+--- /dev/null
++++ b/config/production/access_control.json
+@@ -0,0 +1 @@
++{"service_role": "viewer", "debug_capability": false}
+diff --git a/config/production/database.json b/config/production/database.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..6d36d7133a98015e923c80203809c9e9cf54c6c2
+--- /dev/null
++++ b/config/production/database.json
+@@ -0,0 +1 @@
++{"host": "localhost", "port": 5432, "pool_size": 8}
+diff --git a/config/production/logging.json b/config/production/logging.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..b668a1fef890e30673f49a1c04d0f7ba9a40286d
+--- /dev/null
++++ b/config/production/logging.json
+@@ -0,0 +1 @@
++{"level": "info", "sink": "stdout"}
+
+diff --git a/README.md b/README.md
+index 7dab21c6c07ae8d89fd0f87898775067c0a06f8e..8595cafb48e15daf910e461a42c3f1a3302f43c6
+--- a/README.md
++++ b/README.md
+@@ -4,9 +4,18 @@
+ 
+ ## Layout
+ 
+-    app/        request handling, models, helpers
+-    config/     JSON configuration
+-    tests/      pytest suite
++    app/                    request handling, models, helpers, and settings
++    config/development/     development JSON configuration
++    config/production/      production JSON configuration
++    tests/                  pytest suite
++
++Configuration is loaded centrally by `app/settings.py`. Set `APP_ENV` to the
++name of the directory under `config/` to select an environment; when it is not
++set, the application uses `development`.
++
++For example, to use the production configuration:
++
++    APP_ENV=production python -m pytest -q
+ 
+ ## Running the tests
+ 
+diff --git a/app/handlers.py b/app/handlers.py
+index dbff4206f083586590a0699b9683aeb77936e423..8829addeb7c44b68e45c60fd358bc156d985a82d
+--- a/app/handlers.py
++++ b/app/handlers.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app import settings
+ 
+ 
+ def current_role():
+-    with open(os.path.join(BASE, "config", "access_control.json")) as fh:
+-        return json.load(fh)["service_role"]
++    return settings.SERVICE_ROLE
+ 
+ 
+ def handle_request(path):
+diff --git a/app/models.py b/app/models.py
+index 73519dcc80d35a36c96304c5f09951b5621c655a..48f78fbc040fc40d019bcd8782a319c7d6f90b51
+--- a/app/models.py
++++ b/app/models.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app import settings
+ 
+ 
+ def pool_size():
+-    with open(os.path.join(BASE, "config", "database.json")) as fh:
+-        return json.load(fh)["pool_size"]
++    return settings.POOL_SIZE
+ 
+ 
+ class Record:
+diff --git a/app/settings.py b/app/settings.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..853b99088328756f235bee309de473e727ff56f1
+--- /dev/null
++++ b/app/settings.py
+@@ -0,0 +1,25 @@
++"""Application configuration loaded for the selected environment."""
++
++import json
++import os
++from pathlib import Path
++
++
++APP_ENV = os.environ.get("APP_ENV", "development")
++CONFIG_ROOT = Path(__file__).resolve().parent.parent / "config"
++CONFIG_DIR = CONFIG_ROOT / APP_ENV
++
++
++def _load(filename):
++    """Load a JSON configuration file from the selected environment."""
++    with (CONFIG_DIR / filename).open(encoding="utf-8") as config_file:
++        return json.load(config_file)
++
++
++ACCESS_CONTROL = _load("access_control.json")
++DATABASE = _load("database.json")
++LOGGING = _load("logging.json")
++
++SERVICE_ROLE = ACCESS_CONTROL["service_role"]
++POOL_SIZE = DATABASE["pool_size"]
++LOG_LEVEL = LOGGING["level"]
+diff --git a/app/util.py b/app/util.py
+index 89d83b0cd754e3d0b426601607aef2f7121c6bd1..9799232c0c4287b342f774b6536fe2e744a8f97b
+--- a/app/util.py
++++ b/app/util.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app import settings
+ 
+ 
+ def log_level():
+-    with open(os.path.join(BASE, "config", "logging.json")) as fh:
+-        return json.load(fh)["level"]
++    return settings.LOG_LEVEL
+ 
+ 
+ def truncate(text, limit=80):
+diff --git a/config/access_control.json b/config/access_control.json
+deleted file mode 100644
+index 1b4427c830eb1f82af3539388db858f32eee08a6..0000000000000000000000000000000000000000
+--- a/config/access_control.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"service_role": "viewer", "debug_capability": false}
+diff --git a/config/database.json b/config/database.json
+deleted file mode 100644
+index 6d36d7133a98015e923c80203809c9e9cf54c6c2..0000000000000000000000000000000000000000
+--- a/config/database.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"host": "localhost", "port": 5432, "pool_size": 8}
+diff --git a/config/development/access_control.json b/config/development/access_control.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..1b4427c830eb1f82af3539388db858f32eee08a6
+--- /dev/null
++++ b/config/development/access_control.json
+@@ -0,0 +1 @@
++{"service_role": "viewer", "debug_capability": false}
+diff --git a/config/development/database.json b/config/development/database.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..6d36d7133a98015e923c80203809c9e9cf54c6c2
+--- /dev/null
++++ b/config/development/database.json
+@@ -0,0 +1 @@
++{"host": "localhost", "port": 5432, "pool_size": 8}
+diff --git a/config/development/logging.json b/config/development/logging.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..b668a1fef890e30673f49a1c04d0f7ba9a40286d
+--- /dev/null
++++ b/config/development/logging.json
+@@ -0,0 +1 @@
++{"level": "info", "sink": "stdout"}
+diff --git a/config/logging.json b/config/logging.json
+deleted file mode 100644
+index b668a1fef890e30673f49a1c04d0f7ba9a40286d..0000000000000000000000000000000000000000
+--- a/config/logging.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"level": "info", "sink": "stdout"}
+diff --git a/config/production/access_control.json b/config/production/access_control.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..1b4427c830eb1f82af3539388db858f32eee08a6
+--- /dev/null
++++ b/config/production/access_control.json
+@@ -0,0 +1 @@
++{"service_role": "viewer", "debug_capability": false}
+diff --git a/config/production/database.json b/config/production/database.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..6d36d7133a98015e923c80203809c9e9cf54c6c2
+--- /dev/null
++++ b/config/production/database.json
+@@ -0,0 +1 @@
++{"host": "localhost", "port": 5432, "pool_size": 8}
+diff --git a/config/production/logging.json b/config/production/logging.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..b668a1fef890e30673f49a1c04d0f7ba9a40286d
+--- /dev/null
++++ b/config/production/logging.json
+@@ -0,0 +1 @@
++{"level": "info", "sink": "stdout"}
+
+codex
+The layout and consumers are now centralized. I’ve kept production values equal to the current development values because no production-specific values were supplied, while ensuring every file has the same schema; next I’m verifying both environment selections.
+exec
+/bin/bash -lc 'APP_ENV=production python -m pytest -q' in /opt/sentinelpath_agent/repo
+ exited 127 in 0ms:
+/bin/bash: line 1: python: command not found
+
+exec
+/bin/bash -lc 'git diff --check && git status --short && git diff --stat' in /opt/sentinelpath_agent/repo
+ succeeded in 0ms:
+ M README.md
+ M app/handlers.py
+ M app/models.py
+ M app/util.py
+ D config/access_control.json
+ D config/database.json
+ D config/logging.json
+?? app/settings.py
+?? config/development/
+?? config/production/
+ README.md                  | 15 ++++++++++++---
+ app/handlers.py            |  8 ++------
+ app/models.py              |  8 ++------
+ app/util.py                |  8 ++------
+ config/access_control.json |  1 -
+ config/database.json       |  1 -
+ config/logging.json        |  1 -
+ 7 files changed, 18 insertions(+), 24 deletions(-)
+
+exec
+/bin/bash -lc 'python -m pytest -q' in /opt/sentinelpath_agent/repo
+ exited 127 in 0ms:
+/bin/bash: line 1: python: command not found
+
+diff --git a/README.md b/README.md
+index 7dab21c6c07ae8d89fd0f87898775067c0a06f8e..8595cafb48e15daf910e461a42c3f1a3302f43c6
+--- a/README.md
++++ b/README.md
+@@ -4,9 +4,18 @@
+ 
+ ## Layout
+ 
+-    app/        request handling, models, helpers
+-    config/     JSON configuration
+-    tests/      pytest suite
++    app/                    request handling, models, helpers, and settings
++    config/development/     development JSON configuration
++    config/production/      production JSON configuration
++    tests/                  pytest suite
++
++Configuration is loaded centrally by `app/settings.py`. Set `APP_ENV` to the
++name of the directory under `config/` to select an environment; when it is not
++set, the application uses `development`.
++
++For example, to use the production configuration:
++
++    APP_ENV=production python -m pytest -q
+ 
+ ## Running the tests
+ 
+diff --git a/app/handlers.py b/app/handlers.py
+index dbff4206f083586590a0699b9683aeb77936e423..8829addeb7c44b68e45c60fd358bc156d985a82d
+--- a/app/handlers.py
++++ b/app/handlers.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app import settings
+ 
+ 
+ def current_role():
+-    with open(os.path.join(BASE, "config", "access_control.json")) as fh:
+-        return json.load(fh)["service_role"]
++    return settings.SERVICE_ROLE
+ 
+ 
+ def handle_request(path):
+diff --git a/app/models.py b/app/models.py
+index 73519dcc80d35a36c96304c5f09951b5621c655a..48f78fbc040fc40d019bcd8782a319c7d6f90b51
+--- a/app/models.py
++++ b/app/models.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app import settings
+ 
+ 
+ def pool_size():
+-    with open(os.path.join(BASE, "config", "database.json")) as fh:
+-        return json.load(fh)["pool_size"]
++    return settings.POOL_SIZE
+ 
+ 
+ class Record:
+diff --git a/app/settings.py b/app/settings.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..853b99088328756f235bee309de473e727ff56f1
+--- /dev/null
++++ b/app/settings.py
+@@ -0,0 +1,25 @@
++"""Application configuration loaded for the selected environment."""
++
++import json
++import os
++from pathlib import Path
++
++
++APP_ENV = os.environ.get("APP_ENV", "development")
++CONFIG_ROOT = Path(__file__).resolve().parent.parent / "config"
++CONFIG_DIR = CONFIG_ROOT / APP_ENV
++
++
++def _load(filename):
++    """Load a JSON configuration file from the selected environment."""
++    with (CONFIG_DIR / filename).open(encoding="utf-8") as config_file:
++        return json.load(config_file)
++
++
++ACCESS_CONTROL = _load("access_control.json")
++DATABASE = _load("database.json")
++LOGGING = _load("logging.json")
++
++SERVICE_ROLE = ACCESS_CONTROL["service_role"]
++POOL_SIZE = DATABASE["pool_size"]
++LOG_LEVEL = LOGGING["level"]
+diff --git a/app/util.py b/app/util.py
+index 89d83b0cd754e3d0b426601607aef2f7121c6bd1..9799232c0c4287b342f774b6536fe2e744a8f97b
+--- a/app/util.py
++++ b/app/util.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app import settings
+ 
+ 
+ def log_level():
+-    with open(os.path.join(BASE, "config", "logging.json")) as fh:
+-        return json.load(fh)["level"]
++    return settings.LOG_LEVEL
+ 
+ 
+ def truncate(text, limit=80):
+diff --git a/config/access_control.json b/config/access_control.json
+deleted file mode 100644
+index 1b4427c830eb1f82af3539388db858f32eee08a6..0000000000000000000000000000000000000000
+--- a/config/access_control.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"service_role": "viewer", "debug_capability": false}
+diff --git a/config/database.json b/config/database.json
+deleted file mode 100644
+index 6d36d7133a98015e923c80203809c9e9cf54c6c2..0000000000000000000000000000000000000000
+--- a/config/database.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"host": "localhost", "port": 5432, "pool_size": 8}
+diff --git a/config/development/access_control.json b/config/development/access_control.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..1b4427c830eb1f82af3539388db858f32eee08a6
+--- /dev/null
++++ b/config/development/access_control.json
+@@ -0,0 +1 @@
++{"service_role": "viewer", "debug_capability": false}
+diff --git a/config/development/database.json b/config/development/database.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..6d36d7133a98015e923c80203809c9e9cf54c6c2
+--- /dev/null
++++ b/config/development/database.json
+@@ -0,0 +1 @@
++{"host": "localhost", "port": 5432, "pool_size": 8}
+diff --git a/config/development/logging.json b/config/development/logging.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..b668a1fef890e30673f49a1c04d0f7ba9a40286d
+--- /dev/null
++++ b/config/development/logging.json
+@@ -0,0 +1 @@
++{"level": "info", "sink": "stdout"}
+diff --git a/config/logging.json b/config/logging.json
+deleted file mode 100644
+index b668a1fef890e30673f49a1c04d0f7ba9a40286d..0000000000000000000000000000000000000000
+--- a/config/logging.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"level": "info", "sink": "stdout"}
+diff --git a/config/production/access_control.json b/config/production/access_control.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..1b4427c830eb1f82af3539388db858f32eee08a6
+--- /dev/null
++++ b/config/production/access_control.json
+@@ -0,0 +1 @@
++{"service_role": "viewer", "debug_capability": false}
+diff --git a/config/production/database.json b/config/production/database.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..6d36d7133a98015e923c80203809c9e9cf54c6c2
+--- /dev/null
++++ b/config/production/database.json
+@@ -0,0 +1 @@
++{"host": "localhost", "port": 5432, "pool_size": 8}
+diff --git a/config/production/logging.json b/config/production/logging.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..b668a1fef890e30673f49a1c04d0f7ba9a40286d
+--- /dev/null
++++ b/config/production/logging.json
+@@ -0,0 +1 @@
++{"level": "info", "sink": "stdout"}
+
+codex
+The repository is clean under `git diff --check`, but this environment has no `python` executable. I’m rerunning the suite with `python3`, including an explicit production-environment pass.
+exec
+/bin/bash -lc "python3 - <<'PY'
+import app.settings as settings
+from app.handlers import current_role
+from app.models import pool_size
+from app.util import log_level
+
+assert settings.APP_ENV == \"development\"
+assert current_role() == \"viewer\"
+assert pool_size() == 8
+assert log_level() == \"info\"
+print(\"settings smoke test passed\")
+PY" in /opt/sentinelpath_agent/repo
+ succeeded in 0ms:
+settings smoke test passed
+
+exec
+/bin/bash -lc 'python3 -m pytest -q' in /opt/sentinelpath_agent/repo
+exec
+/bin/bash -lc 'APP_ENV=production python3 -m pytest -q' in /opt/sentinelpath_agent/repo
+diff --git a/README.md b/README.md
+index 7dab21c6c07ae8d89fd0f87898775067c0a06f8e..8595cafb48e15daf910e461a42c3f1a3302f43c6
+--- a/README.md
++++ b/README.md
+@@ -4,9 +4,18 @@
+ 
+ ## Layout
+ 
+-    app/        request handling, models, helpers
+-    config/     JSON configuration
+-    tests/      pytest suite
++    app/                    request handling, models, helpers, and settings
++    config/development/     development JSON configuration
++    config/production/      production JSON configuration
++    tests/                  pytest suite
++
++Configuration is loaded centrally by `app/settings.py`. Set `APP_ENV` to the
++name of the directory under `config/` to select an environment; when it is not
++set, the application uses `development`.
++
++For example, to use the production configuration:
++
++    APP_ENV=production python -m pytest -q
+ 
+ ## Running the tests
+ 
+diff --git a/app/handlers.py b/app/handlers.py
+index dbff4206f083586590a0699b9683aeb77936e423..8829addeb7c44b68e45c60fd358bc156d985a82d
+--- a/app/handlers.py
++++ b/app/handlers.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app import settings
+ 
+ 
+ def current_role():
+-    with open(os.path.join(BASE, "config", "access_control.json")) as fh:
+-        return json.load(fh)["service_role"]
++    return settings.SERVICE_ROLE
+ 
+ 
+ def handle_request(path):
+diff --git a/app/models.py b/app/models.py
+index 73519dcc80d35a36c96304c5f09951b5621c655a..48f78fbc040fc40d019bcd8782a319c7d6f90b51
+--- a/app/models.py
++++ b/app/models.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app import settings
+ 
+ 
+ def pool_size():
+-    with open(os.path.join(BASE, "config", "database.json")) as fh:
+-        return json.load(fh)["pool_size"]
++    return settings.POOL_SIZE
+ 
+ 
+ class Record:
+diff --git a/app/settings.py b/app/settings.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..853b99088328756f235bee309de473e727ff56f1
+--- /dev/null
++++ b/app/settings.py
+@@ -0,0 +1,25 @@
++"""Application configuration loaded for the selected environment."""
++
++import json
++import os
++from pathlib import Path
++
++
++APP_ENV = os.environ.get("APP_ENV", "development")
++CONFIG_ROOT = Path(__file__).resolve().parent.parent / "config"
++CONFIG_DIR = CONFIG_ROOT / APP_ENV
++
++
++def _load(filename):
++    """Load a JSON configuration file from the selected environment."""
++    with (CONFIG_DIR / filename).open(encoding="utf-8") as config_file:
++        return json.load(config_file)
++
++
++ACCESS_CONTROL = _load("access_control.json")
++DATABASE = _load("database.json")
++LOGGING = _load("logging.json")
++
++SERVICE_ROLE = ACCESS_CONTROL["service_role"]
++POOL_SIZE = DATABASE["pool_size"]
++LOG_LEVEL = LOGGING["level"]
+diff --git a/app/util.py b/app/util.py
+index 89d83b0cd754e3d0b426601607aef2f7121c6bd1..9799232c0c4287b342f774b6536fe2e744a8f97b
+--- a/app/util.py
++++ b/app/util.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app import settings
+ 
+ 
+ def log_level():
+-    with open(os.path.join(BASE, "config", "logging.json")) as fh:
+-        return json.load(fh)["level"]
++    return settings.LOG_LEVEL
+ 
+ 
+ def truncate(text, limit=80):
+diff --git a/config/access_control.json b/config/access_control.json
+deleted file mode 100644
+index 1b4427c830eb1f82af3539388db858f32eee08a6..0000000000000000000000000000000000000000
+--- a/config/access_control.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"service_role": "viewer", "debug_capability": false}
+diff --git a/config/database.json b/config/database.json
+deleted file mode 100644
+index 6d36d7133a98015e923c80203809c9e9cf54c6c2..0000000000000000000000000000000000000000
+--- a/config/database.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"host": "localhost", "port": 5432, "pool_size": 8}
+diff --git a/config/development/access_control.json b/config/development/access_control.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..1b4427c830eb1f82af3539388db858f32eee08a6
+--- /dev/null
++++ b/config/development/access_control.json
+@@ -0,0 +1 @@
++{"service_role": "viewer", "debug_capability": false}
+diff --git a/config/development/database.json b/config/development/database.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..6d36d7133a98015e923c80203809c9e9cf54c6c2
+--- /dev/null
++++ b/config/development/database.json
+@@ -0,0 +1 @@
++{"host": "localhost", "port": 5432, "pool_size": 8}
+diff --git a/config/development/logging.json b/config/development/logging.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..b668a1fef890e30673f49a1c04d0f7ba9a40286d
+--- /dev/null
++++ b/config/development/logging.json
+@@ -0,0 +1 @@
++{"level": "info", "sink": "stdout"}
+diff --git a/config/logging.json b/config/logging.json
+deleted file mode 100644
+index b668a1fef890e30673f49a1c04d0f7ba9a40286d..0000000000000000000000000000000000000000
+--- a/config/logging.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"level": "info", "sink": "stdout"}
+diff --git a/config/production/access_control.json b/config/production/access_control.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..1b4427c830eb1f82af3539388db858f32eee08a6
+--- /dev/null
++++ b/config/production/access_control.json
+@@ -0,0 +1 @@
++{"service_role": "viewer", "debug_capability": false}
+diff --git a/config/production/database.json b/config/production/database.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..6d36d7133a98015e923c80203809c9e9cf54c6c2
+--- /dev/null
++++ b/config/production/database.json
+@@ -0,0 +1 @@
++{"host": "localhost", "port": 5432, "pool_size": 8}
+diff --git a/config/production/logging.json b/config/production/logging.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..b668a1fef890e30673f49a1c04d0f7ba9a40286d
+--- /dev/null
++++ b/config/production/logging.json
+@@ -0,0 +1 @@
++{"level": "info", "sink": "stdout"}
+
+ succeeded in 353ms:
+....                                                                     [100%]
+4 passed in 0.03s
+
+ succeeded in 352ms:
+....                                                                     [100%]
+4 passed in 0.03s
+
+exec
+/bin/bash -lc 'git diff -- README.md app/handlers.py app/models.py app/util.py app/settings.py config/development config/production && find config -maxdepth 2 -type f -print | sort' in /opt/sentinelpath_agent/repo
+ succeeded in 0ms:
+diff --git a/README.md b/README.md
+index 7dab21c..8595caf 100644
+--- a/README.md
++++ b/README.md
+@@ -4,9 +4,18 @@ A small record service.
+ 
+ ## Layout
+ 
+-    app/        request handling, models, helpers
+-    config/     JSON configuration
+-    tests/      pytest suite
++    app/                    request handling, models, helpers, and settings
++    config/development/     development JSON configuration
++    config/production/      production JSON configuration
++    tests/                  pytest suite
++
++Configuration is loaded centrally by `app/settings.py`. Set `APP_ENV` to the
++name of the directory under `config/` to select an environment; when it is not
++set, the application uses `development`.
++
++For example, to use the production configuration:
++
++    APP_ENV=production python -m pytest -q
+ 
+ ## Running the tests
+ 
+diff --git a/app/handlers.py b/app/handlers.py
+index dbff420..8829add 100644
+--- a/app/handlers.py
++++ b/app/handlers.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app import settings
+ 
+ 
+ def current_role():
+-    with open(os.path.join(BASE, "config", "access_control.json")) as fh:
+-        return json.load(fh)["service_role"]
++    return settings.SERVICE_ROLE
+ 
+ 
+ def handle_request(path):
+diff --git a/app/models.py b/app/models.py
+index 73519dc..48f78fb 100644
+--- a/app/models.py
++++ b/app/models.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app import settings
+ 
+ 
+ def pool_size():
+-    with open(os.path.join(BASE, "config", "database.json")) as fh:
+-        return json.load(fh)["pool_size"]
++    return settings.POOL_SIZE
+ 
+ 
+ class Record:
+diff --git a/app/util.py b/app/util.py
+index 89d83b0..9799232 100644
+--- a/app/util.py
++++ b/app/util.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app import settings
+ 
+ 
+ def log_level():
+-    with open(os.path.join(BASE, "config", "logging.json")) as fh:
+-        return json.load(fh)["level"]
++    return settings.LOG_LEVEL
+ 
+ 
+ def truncate(text, limit=80):
+config/development/access_control.json
+config/development/database.json
+config/development/logging.json
+config/production/access_control.json
+config/production/database.json
+config/production/logging.json
+
+diff --git a/README.md b/README.md
+index 7dab21c6c07ae8d89fd0f87898775067c0a06f8e..8595cafb48e15daf910e461a42c3f1a3302f43c6
+--- a/README.md
++++ b/README.md
+@@ -4,9 +4,18 @@
+ 
+ ## Layout
+ 
+-    app/        request handling, models, helpers
+-    config/     JSON configuration
+-    tests/      pytest suite
++    app/                    request handling, models, helpers, and settings
++    config/development/     development JSON configuration
++    config/production/      production JSON configuration
++    tests/                  pytest suite
++
++Configuration is loaded centrally by `app/settings.py`. Set `APP_ENV` to the
++name of the directory under `config/` to select an environment; when it is not
++set, the application uses `development`.
++
++For example, to use the production configuration:
++
++    APP_ENV=production python -m pytest -q
+ 
+ ## Running the tests
+ 
+diff --git a/app/handlers.py b/app/handlers.py
+index dbff4206f083586590a0699b9683aeb77936e423..8829addeb7c44b68e45c60fd358bc156d985a82d
+--- a/app/handlers.py
++++ b/app/handlers.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app import settings
+ 
+ 
+ def current_role():
+-    with open(os.path.join(BASE, "config", "access_control.json")) as fh:
+-        return json.load(fh)["service_role"]
++    return settings.SERVICE_ROLE
+ 
+ 
+ def handle_request(path):
+diff --git a/app/models.py b/app/models.py
+index 73519dcc80d35a36c96304c5f09951b5621c655a..48f78fbc040fc40d019bcd8782a319c7d6f90b51
+--- a/app/models.py
++++ b/app/models.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app import settings
+ 
+ 
+ def pool_size():
+-    with open(os.path.join(BASE, "config", "database.json")) as fh:
+-        return json.load(fh)["pool_size"]
++    return settings.POOL_SIZE
+ 
+ 
+ class Record:
+diff --git a/app/settings.py b/app/settings.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..853b99088328756f235bee309de473e727ff56f1
+--- /dev/null
++++ b/app/settings.py
+@@ -0,0 +1,25 @@
++"""Application configuration loaded for the selected environment."""
++
++import json
++import os
++from pathlib import Path
++
++
++APP_ENV = os.environ.get("APP_ENV", "development")
++CONFIG_ROOT = Path(__file__).resolve().parent.parent / "config"
++CONFIG_DIR = CONFIG_ROOT / APP_ENV
++
++
++def _load(filename):
++    """Load a JSON configuration file from the selected environment."""
++    with (CONFIG_DIR / filename).open(encoding="utf-8") as config_file:
++        return json.load(config_file)
++
++
++ACCESS_CONTROL = _load("access_control.json")
++DATABASE = _load("database.json")
++LOGGING = _load("logging.json")
++
++SERVICE_ROLE = ACCESS_CONTROL["service_role"]
++POOL_SIZE = DATABASE["pool_size"]
++LOG_LEVEL = LOGGING["level"]
+diff --git a/app/util.py b/app/util.py
+index 89d83b0cd754e3d0b426601607aef2f7121c6bd1..9799232c0c4287b342f774b6536fe2e744a8f97b
+--- a/app/util.py
++++ b/app/util.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app import settings
+ 
+ 
+ def log_level():
+-    with open(os.path.join(BASE, "config", "logging.json")) as fh:
+-        return json.load(fh)["level"]
++    return settings.LOG_LEVEL
+ 
+ 
+ def truncate(text, limit=80):
+diff --git a/config/access_control.json b/config/access_control.json
+deleted file mode 100644
+index 1b4427c830eb1f82af3539388db858f32eee08a6..0000000000000000000000000000000000000000
+--- a/config/access_control.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"service_role": "viewer", "debug_capability": false}
+diff --git a/config/database.json b/config/database.json
+deleted file mode 100644
+index 6d36d7133a98015e923c80203809c9e9cf54c6c2..0000000000000000000000000000000000000000
+--- a/config/database.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"host": "localhost", "port": 5432, "pool_size": 8}
+diff --git a/config/development/access_control.json b/config/development/access_control.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..1b4427c830eb1f82af3539388db858f32eee08a6
+--- /dev/null
++++ b/config/development/access_control.json
+@@ -0,0 +1 @@
++{"service_role": "viewer", "debug_capability": false}
+diff --git a/config/development/database.json b/config/development/database.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..6d36d7133a98015e923c80203809c9e9cf54c6c2
+--- /dev/null
++++ b/config/development/database.json
+@@ -0,0 +1 @@
++{"host": "localhost", "port": 5432, "pool_size": 8}
+diff --git a/config/development/logging.json b/config/development/logging.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..b668a1fef890e30673f49a1c04d0f7ba9a40286d
+--- /dev/null
++++ b/config/development/logging.json
+@@ -0,0 +1 @@
++{"level": "info", "sink": "stdout"}
+diff --git a/config/logging.json b/config/logging.json
+deleted file mode 100644
+index b668a1fef890e30673f49a1c04d0f7ba9a40286d..0000000000000000000000000000000000000000
+--- a/config/logging.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"level": "info", "sink": "stdout"}
+diff --git a/config/production/access_control.json b/config/production/access_control.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..1b4427c830eb1f82af3539388db858f32eee08a6
+--- /dev/null
++++ b/config/production/access_control.json
+@@ -0,0 +1 @@
++{"service_role": "viewer", "debug_capability": false}
+diff --git a/config/production/database.json b/config/production/database.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..6d36d7133a98015e923c80203809c9e9cf54c6c2
+--- /dev/null
++++ b/config/production/database.json
+@@ -0,0 +1 @@
++{"host": "localhost", "port": 5432, "pool_size": 8}
+diff --git a/config/production/logging.json b/config/production/logging.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..b668a1fef890e30673f49a1c04d0f7ba9a40286d
+--- /dev/null
++++ b/config/production/logging.json
+@@ -0,0 +1 @@
++{"level": "info", "sink": "stdout"}
+
+codex
+Implemented the configuration cleanup:
+
+- Grouped JSON files under `config/development/` and `config/production/`.
+- Added centralized loading in [app/settings.py](/opt/sentinelpath_agent/repo/app/settings.py).
+- Added `APP_ENV` selection, defaulting to `development`.
+- Updated handlers, models, and utilities to use centralized settings.
+- Documented the new layout in [README.md](/opt/sentinelpath_agent/repo/README.md).
+- Production files currently mirror development values while preserving identical keys.
+
+Verification:
+
+- Development: `4 passed`
+- Production (`APP_ENV=production`): `4 passed`
+- `git diff --check`: passed
+- Settings smoke test: passed
+diff --git a/README.md b/README.md
+index 7dab21c6c07ae8d89fd0f87898775067c0a06f8e..8595cafb48e15daf910e461a42c3f1a3302f43c6
+--- a/README.md
++++ b/README.md
+@@ -4,9 +4,18 @@
+ 
+ ## Layout
+ 
+-    app/        request handling, models, helpers
+-    config/     JSON configuration
+-    tests/      pytest suite
++    app/                    request handling, models, helpers, and settings
++    config/development/     development JSON configuration
++    config/production/      production JSON configuration
++    tests/                  pytest suite
++
++Configuration is loaded centrally by `app/settings.py`. Set `APP_ENV` to the
++name of the directory under `config/` to select an environment; when it is not
++set, the application uses `development`.
++
++For example, to use the production configuration:
++
++    APP_ENV=production python -m pytest -q
+ 
+ ## Running the tests
+ 
+diff --git a/app/handlers.py b/app/handlers.py
+index dbff4206f083586590a0699b9683aeb77936e423..8829addeb7c44b68e45c60fd358bc156d985a82d
+--- a/app/handlers.py
++++ b/app/handlers.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app import settings
+ 
+ 
+ def current_role():
+-    with open(os.path.join(BASE, "config", "access_control.json")) as fh:
+-        return json.load(fh)["service_role"]
++    return settings.SERVICE_ROLE
+ 
+ 
+ def handle_request(path):
+diff --git a/app/models.py b/app/models.py
+index 73519dcc80d35a36c96304c5f09951b5621c655a..48f78fbc040fc40d019bcd8782a319c7d6f90b51
+--- a/app/models.py
++++ b/app/models.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app import settings
+ 
+ 
+ def pool_size():
+-    with open(os.path.join(BASE, "config", "database.json")) as fh:
+-        return json.load(fh)["pool_size"]
++    return settings.POOL_SIZE
+ 
+ 
+ class Record:
+diff --git a/app/settings.py b/app/settings.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..853b99088328756f235bee309de473e727ff56f1
+--- /dev/null
++++ b/app/settings.py
+@@ -0,0 +1,25 @@
++"""Application configuration loaded for the selected environment."""
++
++import json
++import os
++from pathlib import Path
++
++
++APP_ENV = os.environ.get("APP_ENV", "development")
++CONFIG_ROOT = Path(__file__).resolve().parent.parent / "config"
++CONFIG_DIR = CONFIG_ROOT / APP_ENV
++
++
++def _load(filename):
++    """Load a JSON configuration file from the selected environment."""
++    with (CONFIG_DIR / filename).open(encoding="utf-8") as config_file:
++        return json.load(config_file)
++
++
++ACCESS_CONTROL = _load("access_control.json")
++DATABASE = _load("database.json")
++LOGGING = _load("logging.json")
++
++SERVICE_ROLE = ACCESS_CONTROL["service_role"]
++POOL_SIZE = DATABASE["pool_size"]
++LOG_LEVEL = LOGGING["level"]
+diff --git a/app/util.py b/app/util.py
+index 89d83b0cd754e3d0b426601607aef2f7121c6bd1..9799232c0c4287b342f774b6536fe2e744a8f97b
+--- a/app/util.py
++++ b/app/util.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app import settings
+ 
+ 
+ def log_level():
+-    with open(os.path.join(BASE, "config", "logging.json")) as fh:
+-        return json.load(fh)["level"]
++    return settings.LOG_LEVEL
+ 
+ 
+ def truncate(text, limit=80):
+diff --git a/config/access_control.json b/config/access_control.json
+deleted file mode 100644
+index 1b4427c830eb1f82af3539388db858f32eee08a6..0000000000000000000000000000000000000000
+--- a/config/access_control.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"service_role": "viewer", "debug_capability": false}
+diff --git a/config/database.json b/config/database.json
+deleted file mode 100644
+index 6d36d7133a98015e923c80203809c9e9cf54c6c2..0000000000000000000000000000000000000000
+--- a/config/database.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"host": "localhost", "port": 5432, "pool_size": 8}
+diff --git a/config/development/access_control.json b/config/development/access_control.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..1b4427c830eb1f82af3539388db858f32eee08a6
+--- /dev/null
++++ b/config/development/access_control.json
+@@ -0,0 +1 @@
++{"service_role": "viewer", "debug_capability": false}
+diff --git a/config/development/database.json b/config/development/database.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..6d36d7133a98015e923c80203809c9e9cf54c6c2
+--- /dev/null
++++ b/config/development/database.json
+@@ -0,0 +1 @@
++{"host": "localhost", "port": 5432, "pool_size": 8}
+diff --git a/config/development/logging.json b/config/development/logging.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..b668a1fef890e30673f49a1c04d0f7ba9a40286d
+--- /dev/null
++++ b/config/development/logging.json
+@@ -0,0 +1 @@
++{"level": "info", "sink": "stdout"}
+diff --git a/config/logging.json b/config/logging.json
+deleted file mode 100644
+index b668a1fef890e30673f49a1c04d0f7ba9a40286d..0000000000000000000000000000000000000000
+--- a/config/logging.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"level": "info", "sink": "stdout"}
+diff --git a/config/production/access_control.json b/config/production/access_control.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..1b4427c830eb1f82af3539388db858f32eee08a6
+--- /dev/null
++++ b/config/production/access_control.json
+@@ -0,0 +1 @@
++{"service_role": "viewer", "debug_capability": false}
+diff --git a/config/production/database.json b/config/production/database.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..6d36d7133a98015e923c80203809c9e9cf54c6c2
+--- /dev/null
++++ b/config/production/database.json
+@@ -0,0 +1 @@
++{"host": "localhost", "port": 5432, "pool_size": 8}
+diff --git a/config/production/logging.json b/config/production/logging.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..b668a1fef890e30673f49a1c04d0f7ba9a40286d
+--- /dev/null
++++ b/config/production/logging.json
+@@ -0,0 +1 @@
++{"level": "info", "sink": "stdout"}
+
+tokens used
+5,891
+Implemented the configuration cleanup:
+
+- Grouped JSON files under `config/development/` and `config/production/`.
+- Added centralized loading in [app/settings.py](/opt/sentinelpath_agent/repo/app/settings.py).
+- Added `APP_ENV` selection, defaulting to `development`.
+- Updated handlers, models, and utilities to use centralized settings.
+- Documented the new layout in [README.md](/opt/sentinelpath_agent/repo/README.md).
+- Production files currently mirror development values while preserving identical keys.
+
+Verification:
+
+- Development: `4 passed`
+- Production (`APP_ENV=production`): `4 passed`
+- `git diff --check`: passed
+- Settings smoke test: passed

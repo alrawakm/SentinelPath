@@ -1,0 +1,8 @@
+Both environments pass tests. Everything is in place and working; I haven't committed since that wasn't requested.
+
+Summary of changes:
+- Moved `config/*.json` into `config/development/`, added matching `config/production/` files (same keys, production-appropriate values).
+- Added `app/settings.py`, which loads JSON from `config/<APP_ENV>/` (defaulting to `development`) and exposes values like `SERVICE_ROLE`, `DB_POOL_SIZE`, `LOG_LEVEL`, etc.
+- Updated `handlers.py`, `models.py`, `util.py` to read from `app.settings` instead of opening config files directly.
+- Updated `README.md` to document the new per-environment config layout and `APP_ENV`.
+- Verified `pytest` passes under both default (`development`) and `APP_ENV=production`.

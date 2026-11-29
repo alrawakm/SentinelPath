@@ -1,0 +1,6 @@
+Both environments load correctly and the test suite passes (4 passed). Changes made:
+
+- `config/development/` and `config/production/` now hold the per-environment JSON files (same keys, prod values adjusted sensibly — larger pool, prod host, `warning` log level).
+- `app/settings.py` is the single loader, driven by `APP_ENV` (default `development`).
+- `app/handlers.py`, `app/models.py`, `app/util.py` now delegate to `settings` instead of opening files directly.
+- README documents the new layout and `APP_ENV` usage.
