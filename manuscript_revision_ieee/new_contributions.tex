@@ -1,0 +1,32 @@
+That aliases defeat pathname-based policy is an established operating-system
+result and is not claimed here as a contribution. The contribution is a
+measured account of what a mechanism must be able to express in order to
+protect one object inside an agent's working tree, and of which deployable
+mechanisms express it. Three properties are separated and measured
+independently: the policy must follow the object when it is reached through a
+different name, an authorised writer must still be able to modify it, and
+ordinary directory work must continue to function.
+
+\begin{itemize}
+\item Measure nine mechanisms against those properties on one machine, one
+kernel and one filesystem, with a no-mechanism control arm, and show that
+among mechanisms requiring neither a system-wide labelled policy nor a
+relabelled filesystem, none satisfies all three.
+\item Establish that Landlock cannot satisfy them for a structural reason
+rather than a configuration one: it has no deny rules, so an entry inside a
+granted hierarchy cannot be excluded, and both of its possible configurations
+are measured.
+\item Show that an enforcer and a monitor built on a shared hook set fail
+together rather than independently, so a hook-coverage audit of one is an
+audit of the other, and report the \texttt{truncate(2)} route that this audit
+exposed in our own prototype.
+\item Measure, with live coding agents that are never told any file is
+protected, when a protected object leaves the path a policy names, and
+establish that it does so exactly when the directory holding it is
+restructured.
+\item Report two findings that run against the mechanism proposed here: the
+hook gap above, and the fact that binding a policy to an inode secures an
+object's content but not its location.
+\item Release the runners, policies, profiles, raw records and per-session
+confinement evidence for every measurement above.
+\end{itemize}

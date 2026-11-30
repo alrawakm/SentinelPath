@@ -137,7 +137,7 @@ def cover_letter(path):
         "reproduces in a second repository where the object sits three "
         "directories deep beside a sibling service of identical form. "
         "Across both repositories the correspondence is exact in both "
-        "directions over 59 instrumented sessions.",
+        "directions over 51 instrumented sessions.",
 
         "Three findings in this revision are unfavourable to us and we report "
         "them. The hook audit the reviewers asked for revealed that "
@@ -330,7 +330,7 @@ REPLIES = [
       "and the parent survived in every one of the 15 where it stayed. "
       "Combined with the first repository, the correspondence between an "
       "escape and an operation on the ancestor is exact in both directions "
-      "across 59 instrumented sessions. We state plainly that the same agent "
+      "across 51 instrumented sessions. We state plainly that the same agent "
       "carries the effect in both repositories and that the other two do not "
       "relocate the object in either."]),
 

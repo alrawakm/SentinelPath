@@ -59,6 +59,15 @@ def main():
     b = s.index(B + "section*{Declarations}")
     s = s[:a] + B + "section{Conclusion}" + B + "label{sec:conclusion}\n\n" + nc + "\n\n" + s[b:]
 
+    # contributions: the introduction still claimed the withdrawn result and
+    # listed the detector, the straw-man comparisons and the 800 trials as
+    # contributions, while mentioning none of the new ones. It is the first
+    # thing a reviewer reads after the abstract.
+    nc = io.open("new_contributions.tex", encoding="utf-8").read().rstrip(chr(10))
+    a = s.index("The contribution is a measured gap in a deployed control.")
+    b = s.index("The claim is limited to detecting protected write events", a)
+    s = s[:a] + nc + chr(10) + chr(10) + s[b:]
+
     # remaining one-line corrections
     fixes = [
         ("Two-sided 95" + B + "% Wilson confidence intervals are given on every rate reported here.",
