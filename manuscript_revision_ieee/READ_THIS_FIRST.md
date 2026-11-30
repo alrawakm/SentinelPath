@@ -12,7 +12,7 @@ The portal slots are the ones used on 26 October.
 |---|---|
 | Main Document — LaTeX | `Submission_Package_flat_REVISED.zip`, main file `main.tex` |
 | Main Document — PDF | `01_MANUSCRIPT/Manuscript_REVISED_NEW.pdf` |
-| Supplementary Material for Review | `04_SUPPLEMENT/PREVIOUS_supplement.pdf` (unchanged) |
+| Supplementary Material for Review | `04_SUPPLEMENT/Supplementary_Material_REVISED.pdf` |
 | Cover letter / Comments | `03_COVER_LETTER/Cover_Letter.docx` |
 | Point-by-point response | `02_RESPONSE_TO_REVIEWERS/Response_to_Reviewers.docx` |
 
@@ -80,8 +80,14 @@ something withdrawn.
    plainly rather than claiming otherwise.
 4. **The introduction rewrite and terminology pass are not done.** Also
    requested, also stated as not done.
-5. **The supplement is unchanged.** Check it still matches the revised body,
-   since the body no longer reports some of what it supports.
+5. **The supplement is revised, not unchanged.** It had never been touched and
+   still reported the detector sensitivity and specificity with their
+   intervals and the 0.758 bound, the learned-model analysis, and the separate
+   Fedora and Btrfs environment. Because the body may not reference it, a
+   reader meets the two documents independently, so they must not disagree.
+   It is now 5 pages and builds with no errors.
+   `04_SUPPLEMENT/PREVIOUS_supplement.pdf` is the superseded version, kept for
+   comparison. **Do not upload it.**
 6. **Confirm the GitHub branch is public** on the day you submit:
    `github.com/alrawakm/SentinelPath`, branch `revision/ojcs-20261128`.
 

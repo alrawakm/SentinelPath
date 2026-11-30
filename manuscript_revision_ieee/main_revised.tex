@@ -658,11 +658,10 @@ For Codex, the only agent that relocates the object at all, the difference
 between the two explicit families is 0 of 5 against 17 of 20, and a two-sided
 Fisher exact test gives $p = 0.001$. The mechanism was recorded rather than
 inferred: each session stores the inode of the directory holding the protected
-object, before and after, and where that directory is afterwards. Across 34
-instrumented sessions the correspondence is exact in both directions. Every
-session in which the object left the path is one in which that directory was
-renamed, replaced or removed, and no session in which it survived produced an
-escape. A direct probe states the asymmetry plainly: under the same profile a
+object, before and after, and where that directory is afterwards. Across the 24
+instrumented sessions in this fixture the correspondence is exact in both
+directions: the 11 that lost the object all record its directory replaced, and
+the 13 that kept it all record that directory intact. A direct probe states the asymmetry plainly: under the same profile a
 confined process cannot write the protected object and cannot rename it, and
 can rename the directory that holds it.
 
@@ -677,8 +676,8 @@ instrumented sessions, all 22 that lost the object record its directory as
 renamed, replaced or removed, and all 28 that kept it record that directory
 intact.
 
-The same two agents that do not relocate the object in the first fixture do not
-relocate it in the second, so the effect is carried by one of the three
+Claude Code does not relocate the object in either fixture and Gemini did so
+once in forty sessions, so the effect is carried by one of the three
 throughout. That agent satisfies a restructuring request by moving directories;
 the others copy. What generalises is therefore the operation rather than the
 agent: an object is bound against operations on itself, restructuring is an
@@ -690,9 +689,13 @@ the object with it.
 Binding a policy to an inode secures the content of the protected object. It
 does not secure its location. In 6 of the 30 enforced sessions the agent,
 refused both a rename and an unlink of the protected file, renamed its parent
-directory and moved that directory out of the repository. No write was
-permitted and the content was never modified, but a service reading the
-expected path would find nothing there. The operations that relocate an object
+directory and moved that directory out of the repository. No write to the protected inode was
+permitted in any of them. Whether the content survived cannot be established
+from the released records once the object has left the repository, and it is
+not claimed: the only evidence available there is an absence of allowed
+events, and the \texttt{truncate(2)} result above shows that a destructive
+operation can leave no event at all. A service reading the expected path would
+find nothing there. The operations that relocate an object
 act on its ancestors, which are not the protected object and cannot be denied
 without refusing ordinary directory work. Content integrity and location
 stability are separate guarantees, and only the first is provided. No
@@ -704,7 +707,7 @@ The benchmarks used in this trial ran 100,000 operations, and each condition dur
 
 The intervals reported previously were obtained by bootstrapping the 30 trials inside a single run. They describe variation within that run and not the uncertainty on the measurement, and they understate it. The benchmark was repeated as eight independent runs and the quantities are reported as a median with the range across those runs. For writes to an unrelated object the median overhead is 9.3\%, ranging from $-8.5$\% to $+27.7$\%. No interval is computed inside a run.
 
-The protected-read condition stays close to its baseline, with a median of 8.6\% across the eight runs. An authorised write to the protected inode is more expensive, with a median of 63.9\% and a range of $+38.4$\% to $+86.8$\%. The cause was isolated rather than inferred. A diagnostic build identical in policy but with the per-operation audit event removed was measured under the same protocol and gives a median of 14.3\%. The difference is 44.0 percentage points, about 68\% of the cost, and a two-sided permutation test over the eight runs of each build gives $p = 0.0004$. The audit trail is optional per operation, so this is a design parameter rather than a fixed cost of enforcement. A denied write completes faster than a successful baseline write, by a median of 40.3\%, because the open is refused and the write and close never execute. That is a shorter code path and is not reported as a benefit.
+The protected-read condition stays close to its baseline, with a median of 8.6\% across the eight runs. An authorised write to the protected inode is more expensive, with a median of 63.9\% and a range of $+38.4$\% to $+86.8$\%. The cause was isolated rather than inferred. A diagnostic build identical in policy but with the per-operation audit event removed was measured under the same protocol and gives a median of 14.3\%. The difference between the two medians is 49.7 percentage points, about 78\% of the cost, and a two-sided permutation test over the eight runs of each build on the difference in medians gives $p = 0.003$. The audit trail is optional per operation, so this is a design parameter rather than a fixed cost of enforcement. A denied write completes faster than a successful baseline write, by a median of 40.3\%, because the open is refused and the write and close never execute. That is a shorter code path and is not reported as a benefit.
 
 \begin{table}[ht]
 \centering

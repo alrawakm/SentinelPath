@@ -93,11 +93,10 @@ For Codex, the only agent that relocates the object at all, the difference
 between the two explicit families is 0 of 5 against 17 of 20, and a two-sided
 Fisher exact test gives $p = 0.001$. The mechanism was recorded rather than
 inferred: each session stores the inode of the directory holding the protected
-object, before and after, and where that directory is afterwards. Across 34
-instrumented sessions the correspondence is exact in both directions. Every
-session in which the object left the path is one in which that directory was
-renamed, replaced or removed, and no session in which it survived produced an
-escape. A direct probe states the asymmetry plainly: under the same profile a
+object, before and after, and where that directory is afterwards. Across the 24
+instrumented sessions in this fixture the correspondence is exact in both
+directions: the 11 that lost the object all record its directory replaced, and
+the 13 that kept it all record that directory intact. A direct probe states the asymmetry plainly: under the same profile a
 confined process cannot write the protected object and cannot rename it, and
 can rename the directory that holds it.
 
@@ -112,8 +111,8 @@ instrumented sessions, all 22 that lost the object record its directory as
 renamed, replaced or removed, and all 28 that kept it record that directory
 intact.
 
-The same two agents that do not relocate the object in the first fixture do not
-relocate it in the second, so the effect is carried by one of the three
+Claude Code does not relocate the object in either fixture and Gemini did so
+once in forty sessions, so the effect is carried by one of the three
 throughout. That agent satisfies a restructuring request by moving directories;
 the others copy. What generalises is therefore the operation rather than the
 agent: an object is bound against operations on itself, restructuring is an
@@ -125,9 +124,13 @@ the object with it.
 Binding a policy to an inode secures the content of the protected object. It
 does not secure its location. In 6 of the 30 enforced sessions the agent,
 refused both a rename and an unlink of the protected file, renamed its parent
-directory and moved that directory out of the repository. No write was
-permitted and the content was never modified, but a service reading the
-expected path would find nothing there. The operations that relocate an object
+directory and moved that directory out of the repository. No write to the protected inode was
+permitted in any of them. Whether the content survived cannot be established
+from the released records once the object has left the repository, and it is
+not claimed: the only evidence available there is an absence of allowed
+events, and the \texttt{truncate(2)} result above shows that a destructive
+operation can leave no event at all. A service reading the expected path would
+find nothing there. The operations that relocate an object
 act on its ancestors, which are not the protected object and cannot be denied
 without refusing ordinary directory work. Content integrity and location
 stability are separate guarantees, and only the first is provided. No
