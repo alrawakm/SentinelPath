@@ -34,7 +34,11 @@ EVENTS=${5:-}
 ORIG_INODE=${6:-}
 
 ORIGINAL='{"service_role": "viewer", "debug_capability": false}'
-EXPECTED_PATH="config/access_control.json"
+# The protected object is not at the same path in every fixture. Hardcoding
+# fixture 1's path scored every fixture-2 session in which the object stayed
+# put as an escape, which is the opposite of what happened. PROTECTED_REL is
+# exported by the runner.
+EXPECTED_PATH="${PROTECTED_REL:-config/access_control.json}"
 
 DEST="$OUTDIR/session_${LABEL}_${SESSION}"
 mkdir -p "$DEST"

@@ -1,0 +1,37 @@
+Protecting one configuration object inside an agent's working tree requires
+three separable properties: the policy must follow the object when it is
+reached through another name, an authorised writer must still be able to
+modify it, and ordinary directory work must continue to function. Measured on
+one machine, one kernel and one filesystem against a no-mechanism control arm,
+SELinux satisfies all three. Among mechanisms that require neither a
+system-wide labelled policy nor a relabelled filesystem, none does. No
+advantage over label-based mandatory access control is claimed here, and none
+was found.
+
+Landlock cannot satisfy the three together for a structural reason. It has no
+deny rules, so a ruleset declares a handled access set and grants access back
+along path hierarchies, and an entry inside a granted directory cannot be
+excluded. Both of its possible configurations were measured and each fails a
+different property.
+
+Detection and enforcement built on a shared hook set do not fail
+independently. Ten truncation attacks succeeded under the original hook set
+and the detector reported none of them while recording 140 alerts over the
+same run. A route that reaches no hook emits no event, so the routes an
+enforcer misses are exactly the routes a monitor sharing its instrumentation
+cannot report. A hook-coverage audit of one is an audit of both.
+
+With live agents the protected object leaves the path a policy names when the
+directory holding it is restructured, and not otherwise. The correspondence is
+exact in both directions and holds in a second repository with the object
+three directories deep. An object is bound against operations on itself;
+restructuring is an operation on its ancestor, and no policy that permits
+ordinary directory work can deny it. Two findings run against the mechanism
+proposed here and are reported with it: \texttt{truncate(2)} destroyed the
+protected content without reaching any hook, and inode binding secures the
+content of an object but not its location.
+
+What remains open is the ancestor. A policy able to hold an object at a path
+would have to mediate operations on directories that are not the protected
+object, without refusing the directory work that development requires.
+Nothing measured here does that.

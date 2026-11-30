@@ -48,6 +48,46 @@ para("administrator options",
      "")
 
 
+# 7.6 still contained the withdrawn separate-host framing: it credited the
+# Fedora run as evidence "from outside WSL2" and noted it ran on Btrfs while
+# the others ran on ext4. That is the confound Reviewer 1 objected to, and it
+# contradicts the matched comparison in 7.3. It also cited the withdrawn
+# detector count.
+para("selinux boundary",
+     "The boundary of this paper's claim is set by the hard-link trials.",
+     "The protected pathname and \\texttt{hardlink.json} resolve to the same "
+     "inode and carry the same label, so SELinux denied all 100 writes made "
+     "through the second name. The prototype reached the same decision, with "
+     "no advantage over the label-based policy. Device and inode binding is "
+     "not a new enforcement method and does not outperform SELinux; what the "
+     "comparison shows is a gap in a widely deployed pathname-based policy.")
+
+para("selinux framing",
+     "SELinux already gives strong kernel-level mediation once an administrator",
+     "SELinux provides strong kernel-level mediation once an administrator "
+     "assigns labels and writes the rules connecting subjects to objects, at "
+     "the cost of a system-wide labelled policy. The prototype instead binds a "
+     "protected-object policy to the identity of the agent session that "
+     "triggered it and records which rule fired.")
+
+
+# The limitations list still described the SELinux comparison as running on
+# Fedora 43 with Btrfs and warned that the systems used different kernels and
+# filesystems. That was true of the withdrawn measurement and is false of the
+# matched one, so it now contradicts Section 7.3 and reintroduces the confound
+# Reviewer 1 objected to.
+para("limitations baseline configs",
+     "The baseline comparisons are limited to their configurations.",
+     "The baseline comparisons are limited to the configurations tested. The "
+     "AppArmor comparison uses one pathname-based profile and identifies a "
+     "hard-link difference for that profile and workload; it does not "
+     "establish anything about other AppArmor policies. The SELinux "
+     "comparison uses one custom type-enforcement policy. All mechanisms were "
+     "measured on the same kernel and filesystem, so the comparison is of "
+     "operation outcomes under one configuration each, not of the policy "
+     "languages in general.")
+
+
 def main():
     src_path = sys.argv[1] if len(sys.argv) > 1 else "main.tex"
     out_path = sys.argv[2] if len(sys.argv) > 2 else "main_trimmed.tex"

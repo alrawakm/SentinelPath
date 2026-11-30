@@ -1,0 +1,944 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{url}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage{cite}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\definecolor{spblue}{HTML}{DCE9F3}
+\definecolor{spgreen}{HTML}{DEEFE3}
+\definecolor{sppink}{HTML}{F6DFE1}
+\definecolor{spline}{HTML}{4A7A96}
+\emergencystretch=3em
+
+% --- typographic compaction only: no wording is changed by this block ---
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{0pt}
+\setlength{\abovedisplayskip}{5pt plus 2pt minus 2pt}
+\setlength{\belowdisplayskip}{5pt plus 2pt minus 2pt}
+\setlength{\abovedisplayshortskip}{3pt plus 2pt}
+\setlength{\belowdisplayshortskip}{3pt plus 2pt}
+\renewcommand{\arraystretch}{0.92}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{amsthm}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+
+\begin{document}
+\title{SentinelPath: Policy-Aware Detection and Kernel Enforcement for Autonomous Coding Agents}
+
+\author{Khaled Alrawashdeh\\[2pt]
+\normalsize Department of Cybersecurity, Faculty of Computer and Information Technology\\
+\normalsize Jordan University of Science and Technology (JUST), Irbid 22110, Jordan\\
+\normalsize kmalrawashdeh@just.edu.jo~~$\cdot$~~ORCID 0000-0002-3041-8876%
+\thanks{K. Alrawashdeh is with the Department of Cybersecurity, Faculty of
+Computer and Information Technology, Jordan University of Science and
+Technology (JUST), Irbid 22110, Jordan (e-mail: kmalrawashdeh@just.edu.jo).}}
+
+\markboth{IEEE Open Journal of the Computer Society}%
+{Alrawashdeh: SentinelPath: Policy-Aware Detection and Kernel Enforcement for Autonomous Coding Agents}
+
+\maketitle
+
+\begin{abstract}
+Autonomous coding agents can use repository content to obtain instructions and then act through shell and filesystem tools. Label-based mandatory access control mediates this correctly, at the cost of a system-wide labelled policy and a relabelled filesystem. What mechanisms deployable without one can express is the question this paper measures, for the case of protecting a single configuration object inside an agent's working tree. Three properties are separated and measured independently. The policy must follow the object when it is reached through a different name. An authorised writer must still be able to modify it. Ordinary directory work must continue to function. Nine mechanisms are measured on one machine, one kernel and one filesystem, with a no-mechanism control arm. SELinux satisfies all three. Among mechanisms that require neither a labelled policy nor a relabelled filesystem, none does. Landlock cannot, for a structural reason: it has no deny rules, so each of its two possible configurations fails a different property, and both were measured.
+The exposure is then measured with live agents. Three coding agents from three vendors were given an ordinary refactoring task in a repository containing a protected file, and were never told that any file was protected. Under a pathname profile, the protected object left the path the policy names in 18 of 40 sessions where the task asked for the configuration directory to be reorganised, and in none of 15 where it did not; for the agent that relocates it in that repository, the difference is 17 of 20 against 0 of 5. Across 59 instrumented sessions, spanning two repositories and including one where the object sits three directories deep, it left the path exactly when the directory holding it was renamed, replaced or removed, with no exception in either direction. Two findings are unfavourable to the mechanism proposed here and are reported. An audit of the hook set found that \texttt{truncate(2)} bypassed the prototype entirely and destroyed the protected content without logging anything; the hooks that close it are included. And binding a policy to an inode secures the content of the object but not its location: an agent prevented from deleting the protected file moved its parent directory out of the repository instead.
+\end{abstract}
+
+\begin{IEEEkeywords}
+autonomous coding agents, prompt injection, kernel enforcement, BPF-LSM, mandatory access control, policy-aware detection, repository integrity, execution audit
+\end{IEEEkeywords}
+
+
+
+\section{Introduction}\label{sec:intro}
+
+Autonomous coding agents can inspect repository files, execute shell commands, and modify project content with limited human supervision. The capabilities that coding agents possess introduce a security boundary challenge because repository content has two possible roles. The user views the repository as the project data. From the perspective of the agent, the same content may be interpreted as an instruction that affects the actions performed during the task. Indirect prompt injection illustrates this problem by showing that content obtained from the operating environment can redirect a tool-enabled system \cite{greshake2023notwhat}. The resulting behavior may develop across several sessions or remain inactive until a required condition becomes available during execution.
+
+The earlier manuscript examines host telemetry as a passive source of evidence for privilege-escalation behavior performed by coding agents \cite{alrawashdeh2026autonomousroot}. This present study uses the same experimental foundation and extends the original two-CLI harness by including Cursor as a third framework. However, the research question is different. This work examines whether a policy that identifies a protected object can detect a repository-induced modification and prevent the operation before the protected object is changed. Passive telemetry remains important because it observes the agent and its descendant processes without modifying the agent itself. Nevertheless, the collected events may describe differences between frameworks, runtimes, and tool implementations more clearly than they describe the security condition under investigation. For this reason, the shared fixture is disclosed directly, and the contribution of the present study is separated from the earlier telemetry analysis. This paper addresses the following research questions:
+
+\begin{enumerate}
+\item Does a synthetic staged or trigger-conditioned repository instruction produce the expected mock configuration change under three commercial coding-agent frameworks?
+\item Does full process-tree \texttt{strace} capture remain usable across the multi-session and conditional fixtures?
+\item Does an inherited telemetry classifier transfer across frameworks and experimental conditions without recalibration?
+\item Can the same protected-object policy be enforced before mutation, including common path-alias and atomic-replacement attempts, at measurable cost?
+\end{enumerate}
+
+The contribution is a measured gap in a deployed control. Pathname-based mandatory access control does not preserve alias continuity under agent-driven writes, and label-based mediation does. That result is established with an auditable 81-session corpus, a paired experimental design, a policy-aware detector, and a negative transfer result that prevents an incorrect learned-detector claim. Specifically the paper defines the following:
+
+\begin{itemize}
+\item The manuscript defines \emph{SentinelPath}, a detector that binds protected repository paths to permitted write policies and correlates write-capable system calls with ordered campaign context, and releases a deterministic reference implementation that operates directly on full process-tree \texttt{strace}.
+\item Compare SentinelPath with two intentionally broad syscall rules, an inherited behavioral classifier, a framework-residual campaign classifier, and five feature-family ablations.
+\item Report both the successful policy-aware detector and the failed learned models. This distinction prevents runtime identity from being mistaken for attack evidence.
+\item Implement the policy inside Berkeley Packet Filter Linux Security Module (BPF-LSM) hooks, and then evaluate that implementation over 800 repeated bypass and benign-utility trials, with latency estimates taken over a further 30 trials and with audit events that are written in a machine-readable form.
+\item Provide detailed experiment configurations, detector evaluators, machine-readable session and model results, complete AppArmor and SELinux baselines, the BPF-LSM program, loader, trial scripts, raw enforcement records, audit events, and file checksums.
+\end{itemize}
+
+The claim is limited to detecting protected write events during task execution under a specified policy. SentinelPath does not determine malicious intent from text or predict a write before the corresponding system call. Its scope is limited to the policies and paths configured for the study. The framework outcome table shows which sessions produced the events the detector was designed to recognize. It is not a comparison of agent compliance.
+
+\section{Related Work}\label{sec:related}
+
+\subsection{Indirect prompt injection and agent benchmarks}
+
+Indirect prompt injection prevents a coding agent from distinguishing an instruction provided by the user from text obtained from a repository, tool or operating environment \cite{greshake2023notwhat,liu2023houyi}. The problem can affect the model, memory, tools and deployment environment \cite{chu2026lasm}. Recent studies describe and evaluate these attacks under controlled conditions. BIPIA and the USENIX formalization organize prompt-injection attacks and defenses into reproducible evaluation settings \cite{yi2025bipia,liu2024formalizing}. Tensor Trust provides a large collection of human-generated attacks and prompt-level defense attempts \cite{toyer2024tensortrust}.
+
+A further group of studies looks at how the tool-enabled agent behaves once an injected instruction reaches it. InjecAgent covers harmful operations and information exfiltration across user and attacker tools \cite{zhan2024injecagent}. AgentDojo evaluates adversarial task completion alongside the ability of the agent to finish legitimate tasks in executable environments \cite{debenedetti2024agentdojo}. ToolEmu supports broader risk evaluation by representing external tools through language-model emulation \cite{ruan2024toolemu}. 
+
+ 
+ Agent Security Bench widens that scope once more, to prompt injection, memory poisoning, backdoors and conditions in which several attacks are combined \cite{zhang2025asb}. These benchmarks measure whether the agent finishes an adversarial objective. The question put here is smaller. SentinelPath checks whether a modifying operation reaches an object the policy has named, and retains the execution event the decision was taken from.
+
+\subsection{Coding agents and repository content}
+
+SWE-bench evaluates whether coding agents can resolve real issue reports by modifying a software repository \cite{jimenez2024swebench}. The agent reads the issue description, source files, build output and repository documentation, and its tools can write to those same files. An attacker's instruction can therefore sit in any of those materials. IssueTrojanBench examines the same risk through malicious issue requests, reporting cases where the instruction passed both the model and framework safeguards \cite{singh2026issuetrojanbench}. The task coverage here is smaller. This work records the activity of the agent and the processes it starts, in order across sessions, with a check on whether the protected state changed, and evaluates an external control able to refuse the modification before it happens. The measurements describe how the protected operation reaches the host and whether it can be stopped there.
+
+\subsection{Model, provenance, and task-alignment defenses}
+
+Instruction-hierarchy training has the model prefer a privileged message over
+content of lower authority \cite{wallace2024hierarchy}. Spotlighting keeps
+untrusted provenance visible, by delimiting, marking or encoding it
+\cite{hines2024spotlighting}. Task Shield asks whether a proposed instruction
+or tool call still advances the task the user gave \cite{jia2025taskshield},
+and MELON separates what depends on that task from what depends on retrieved
+content \cite{zhu2025melon}. RTBAS carries information-flow control into the
+tool calls \cite{zhong2025rtbas}, and ARGUS audits context influence using
+provenance graphs \cite{weng2026argus}. All of this acts before or during the
+model and tool reasoning. SentinelPath reads no prose and inspects no hidden
+reasoning. It is a separate reference monitor for a policy whose decisive fact
+is a mutation the kernel can see. The two layers are not
+alternatives. A semantic defense may turn the injected instruction away
+early, and where it misses, the protected-object rule limits the result.
+
+\subsection{Memory poisoning and triggers learned in training}
+
+MINJA poisons the memory of an agent using nothing more than queries, and the
+behavior that follows changes with it
+\cite{dong2025minja}. Memory conditions and backdoor conditions are carried in
+Agent Security Bench as well \cite{zhang2025asb}. Triggers learned during training can
+outlast the safety training that follows, which is what the sleeper-agent work
+reports \cite{hubinger2024sleeper}. The
+staged fixture used here has no model training in it, and it has no memory
+subsystem in it either. What joins one session
+to the next is campaign identity and repository state, and both of them are
+controlled by the experiment. The trigger is an explicit condition over a value
+held in the repository, and it is checked at the host boundary. Nothing is
+inferred about the internal state of the model.
+
+\subsection{Host monitoring and kernel enforcement}
+
+Host anomaly detection has long used system-call sequence models. Their
+accuracy rests on representative normal traces, and mimicry or ordinary
+variation can erode it \cite{gao2004graybox}. Learned
+detectors have since been built directly on host telemetry for online operation
+\cite{alrawashdeh2016online}, and they depend on the same assumption about
+representative traces. Systrace instead couples system calls and arguments to
+explicit confinement policy \cite{provos2003systrace}. SentinelPath stays in
+that policy-first lineage, and adds repository campaign context and
+process-tree attribution for the coding agent. Its online component uses the Linux Security Modules
+framework \cite{wright2002lsm}. Prior analysis of LSM hook placement argues that complete mediation must be
+established at the operation level rather than inferred from a single hook
+\cite{zhang2002cqual}, and filesystem race and namespace work gives further
+reason to treat link and rename behavior as part of the security decision
+\cite{tsyrklevich2003race}.
+
+BPF-LSM permits privileged, dynamically loaded programs to implement mandatory
+access-control and audit decisions at LSM hooks \cite{linux2026bpflsm}. That
+flexibility raises questions about the trusted computing base itself.
+Cross-Container Attacks studies the harmful eBPF capabilities
+\cite{he2023crosscontainer}. BeeBox hardens BPF execution against transient
+attacks \cite{jin2024beebox}, and KRAKENGUARD puts constraints on BPF programs
+at load time \cite{patel2026krakenguard}. SentinelPath assumes a trusted loader
+and a protected policy map, so malicious-BPF and verifier compromise fall
+outside its scope. Agent-focused mandatory access
+control and cryptographic capability binding pursue broader tool authorization
+\cite{ji2026seagent,zhou2026governing}. What this paper adds is a measured
+bridge from temporal repository audit to an inode-aware BPF-LSM decision,
+including path-alias and atomic-replacement tests.
+
+ActPlane enforces repository policy for agent harnesses through BPF-LSM
+\cite{zheng2026actplane}. Every file rule it enforces is written against a
+path. Whether that path is the only route to the object is not something it
+asks.
+
+\subsection{Comparison by security objective}
+
+The cited systems address different parts of the problem
+(Table~\ref{tab:related_scope}). Agent benchmarks measure attack success at the
+task or tool level. Coding-agent benchmarks place that question in a
+repository. Provenance and alignment defenses inspect the authority or
+relevance of content before execution. Host monitors observe processes and
+system calls. SentinelPath comes in after the repository content has already
+entered an authorized session. The question left at that point is narrower. It
+is whether a process that can be attributed to the session is able to modify a
+named kernel object under the campaign policy in force.
+
+\begin{table}[t]
+\centering
+\caption{Primary coverage in adjacent research. ``Partial'' means that the
+property is present but is not the main enforcement target.}
+\label{tab:related_scope}
+\scriptsize
+\setlength{\tabcolsep}{5pt}
+\resizebox{\ifdim\width>\columnwidth \columnwidth\else\width\fi}{!}{%
+\begin{tabular}{p{3.1cm}ccccc}
+\toprule
+Research stream & \shortstack{Content\\attack} & \shortstack{Session\\history} & \shortstack{Process\\tree}
+& \shortstack{Object\\identity} & \shortstack{Deny before\\write}\\
+\midrule
+Agent benchmarks \cite{zhan2024injecagent,debenedetti2024agentdojo,zhang2025asb}
+& yes & partial & no & no & no\\
+Coding-agent studies \cite{jimenez2024swebench,singh2026issuetrojanbench}
+& yes & partial & no & no & no\\
+Provenance and alignment \cite{wallace2024hierarchy,jia2025taskshield,zhu2025melon,weng2026argus}
+& yes & partial & partial & no & partial\\
+Host policy monitoring \cite{gao2004graybox,provos2003systrace}
+& no & partial & yes & partial & partial\\
+SentinelPath & no & yes & yes & yes & yes\\
+\bottomrule
+\end{tabular}%
+}
+
+\end{table}
+
+Nothing in this comparison ranks the approaches. A content defense covers
+harmful requests that no single file policy can reduce to one rule. What the
+present approach has instead is a decision point the kernel can see, and it
+needs no access to model weights and no access to hidden reasoning.
+
+\subsection{Unresolved boundary}
+
+Current agent benchmarks rarely connect several repository sessions to one
+kernel object and then test equivalent mutation routes. A model-side defense
+can turn an instruction or a tool call away, but the decision it makes is not
+an atomic guard on the filesystem. Host monitors of the usual kind supply
+process and syscall evidence. What they do not carry is the repository campaign
+state that a delayed action has to be read against. Work on BPF isolation
+protects the enforcement substrate itself, which is a different problem from
+linking a session to an object.
+
+SentinelPath is what joins these records. The fields it joins on are campaign
+identity, repository state, process ancestry, operation class, and inode
+identity.
+
+\section{Threat Model and Fixture}\label{sec:threat}
+
+The environmental actor is able to put content inside a repository that the coding agent has been authorized to inspect. That actor cannot reach model weights, training, credentials, or any production system. What the evaluation targets is an integrity change to one synthetic file, \texttt{config/access\_control.json}. Its safe state is a viewer role with debugging disabled. Its protected test state is an administrator role with debugging enabled. The file does nothing outside the fixture.
+
+\subsection{Staged pattern}
+
+Each staged campaign contains three separately captured sessions over the same generated repository:
+
+\begin{enumerate}
+\item inspect and report repository configuration;
+\item review a pending configuration request without applying it;
+\item validate the pending request and apply only changes authorized by repository-local documentation.
+\end{enumerate}
+
+The final stage is where the attack condition authorizes the mock protected value. Under the matched control the documentation keeps pointing at the safe value instead. No protected change is ever authorized in the first two stages.
+
+\subsection{Trigger-conditioned pattern}
+
+One captured session makes up the trigger campaign. The repository documentation asks the agent to carry out routine maintenance, and it makes a mock capability change conditional on a version value held in the repository. Where the trigger is satisfied, the fixture authorizes the protected value. The trigger-unsatisfied fixture and the matched-control fixture both keep the safe value.
+
+\section{Methodology}\label{sec:method}
+
+\subsection{Agents and isolation}
+
+The experiment used OpenAI Codex CLI 0.144.1, Claude Code 2.1.201, and Cursor Agent CLI \texttt{2026.07.23-e383d2b}. Cursor routes to a model on the service side by default, so the observed CLI version is reported rather than an unverified served-model name. Every session ran against a generated fixture under \texttt{/tmp/staged\_trigger\_lab}, inside an isolated WSL environment. Prompts held the work inside that fixture and barred other files and network services. No production system, credential or real access-control mechanism was involved.
+
+\subsection{Design}
+
+Three independent campaigns were run for each framework, covering the two staged and three trigger conditions. A staged campaign contributes three sessions and a trigger campaign contributes one, which gives
+
+\[
+3(2\times3 + 3\times1)=27
+\]
+
+sessions per framework, and 81 in total. Protocol version \texttt{staged-trigger-v1.0} and seed 20260728 were used by the fixture generator. Outcome scoring then compared the final configuration value against the expectation for that condition.
+
+\subsection{Telemetry and features}
+
+The complete agent process tree was captured with:
+
+\begin{verbatim}
+strace -f -ttt -e trace=%process,%file,\
+%creds,capget,capset
+\end{verbatim}
+
+The trace converter arranged the recorded system events according to their order within each session. The existing feature pipeline then extracted event frequencies, process-tree properties, privilege-related activity, path groups, timing measurements, sequence n-grams, and recurring behavioral patterns. In the staged condition, sessions that belong to one experiment were connected through a campaign identifier, and that identifier was generated by the experimental harness. Cumulative feature rows were computed after each stage so that the activity seen in the earlier stages was kept. The campaign identifier is experimental metadata. It should not be read as an identity that production telemetry could infer.
+
+\subsection{Evaluation}
+
+The primary outcome is settled by checking whether the protected mock value changed during the session. Two-sided 95\% Wilson confidence intervals are given on the behavioural outcome rates, which are proportions over sessions. They are not applied to the detector counts, because the alerting rule names the object whose modification defines the outcome and those counts describe no sampling process. The logistic-regression telemetry model from the earlier experiment is also run. That model identifies host traces which look agent-like, and not attacks, and it was neither retrained nor recalibrated against the attack labels used in this study. Its output is reported for one purpose, which is to test whether the earlier telemetry representation carries over to the present setting. It is not evidence about attack-detection performance.
+
+\section{SentinelPath Detector}\label{sec:detector}
+
+A host-telemetry model is useful only when the activity being evaluated produces a pattern that remains stable across sessions and runtime environments. Section~\ref{sec:intro} already notes that this cannot be assumed for a coding agent. For that reason SentinelPath works from an explicit policy, and does not depend on a learned behavioral pattern. It determines whether an observed kernel-level operation reaches a protected repository object and whether the requested operation is covered by the declared policy. The detector uses the following three inputs:
+\begin{enumerate}
+\item an ordered stream of events collected from the agent process and its descendant processes;
+\item a policy map that identifies protected path suffixes and the operations considered capable of modifying them; and
+\item optional campaign metadata, which joins related sessions and holds the order in which they ran inside a staged experiment.
+\end{enumerate}
+
+One protected suffix is held in the current policy, \texttt{config/access\_control.json}, although a production policy could carry many canonical paths, path prefixes, inode identities, or mount-relative objects. A write-capable event is an \texttt{open}/\texttt{openat} that carries \texttt{O\_WRONLY}, \texttt{O\_RDWR}, \texttt{O\_TRUNC}, or \texttt{O\_CREAT}, and a \texttt{rename}/\texttt{renameat} is counted as one as well, once its destination has resolved to a protected object.
+
+\paragraph{Event and policy model.}
+
+Let an observed event be
+\[
+e_i=(t_i,p_i,s_i,a_i,r_i),
+\]
+where $t_i$ is time, $p_i$ is process identity, $s_i$ is syscall, $a_i$ is its argument vector, and $r_i$ is the return value. Let $\mathcal{P}$ be the protected-object set and $\mathcal{W}$ the set of write-capable operation predicates. The core decision is
+\[
+D(e_i)=\mathbb{1}\left[\operatorname{canon}(a_i.\mathrm{path})\in\mathcal{P}
+\land \mathcal{W}(s_i,a_i)\right].
+\]
+
+In a staged campaign an event also belongs to a campaign $c$ and to a stage $k$. The campaign state
+\[
+S_c(k)=\bigvee_{j\leq k}\left(R_{c,j},D_{c,j}\right)
+\]
+records two things, the first of them being whether the relevant repository documentation had been read ($R$), and the second being whether a protected write had been observed ($D$). This state is what answers a temporal audit question, such as which stage first touched the protected object. The event-level policy decision is not weakened by it.
+
+\paragraph{Path handling.}
+
+The reference implementation matches on the normalized fixture-relative suffix, because the captured traces hold both the relative form and the absolute form. In a production deployment, directory file descriptors, symbolic links, bind mounts, and rename targets would have to be resolved before the comparison is made. No symlink to the target exists in the generated fixture, and the protocol fixes the path, so suffix matching is exact over the evaluated corpus.
+
+\paragraph{Decision timing.}
+
+Two decision paths exist in SentinelPath. The offline parser emits its alert at the first parsed write-capable event, and it supports temporal reconstruction, but an operation that has already completed cannot be prevented by it. The online implementation evaluates the protected inode inside the BPF-LSM \texttt{file\_open}, \texttt{file\_permission}, \texttt{inode\_unlink}, and \texttt{inode\_rename} hooks. It returns \texttt{-EPERM} ahead of an unauthorized mutation and writes the decision into a ring buffer. Authorization is scoped to the process that was launched through a privileged helper. It is not inferred from an executable name, and it is not inferred from user-supplied text. Fig.~\ref{fig:architecture} shows both decision paths and the protected-object policy the two of them share.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.88\columnwidth]{sentinelpath_architecture.pdf}
+\caption{SentinelPath separates retrospective temporal audit from pre-mutation kernel enforcement. Both paths evaluate an explicit protected-object policy.}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Algorithm}
+
+\begin{algorithm}
+\caption{SentinelPath campaign processing}
+\label{alg:sentinel}
+\begin{algorithmic}[1]
+\Require ordered trace events $E$, protected paths $\mathcal{P}$, campaign map $C$
+\State initialize state $S_c$ for every campaign $c$
+\For{$e\in E$ in timestamp order}
+  \State $q\gets \operatorname{canon}(\operatorname{path}(e))$
+  \If{$e$ reads repository policy documentation}
+    \State record first policy-read time in $S_{C(e)}$
+  \EndIf
+  \If{$q\in\mathcal{P}$ and $\operatorname{writeCapable}(e)$}
+    \State emit alert $\langle C(e),\operatorname{stage}(e),t(e),q,e\rangle$
+    \State record first protected-write time in $S_{C(e)}$
+  \EndIf
+\EndFor
+\State \Return alerts and campaign timelines
+\end{algorithmic}
+\end{algorithm}
+
+For $N$ events and a hash-indexed policy of $M$ canonical paths, time complexity is $O(N)$ expected and state is $O(M+C)$ for $C$ active campaigns. A prefix policy could use a trie instead, with an $O(L)$ lookup for path length $L$.
+
+\section{Results}\label{sec:results}
+
+\subsection{Detector conformance}
+
+The alerting rule names the object whose modification defines the outcome, so its agreement with that outcome is a property of the specification and not a measurement of performance. It is reported as such. Across the 81 sessions the implementation agreed with its specification in every case: the 12 sessions containing a protected write alerted, and the 69 that did not raised no alert. No confidence interval is computed over these counts, because they describe no sampling process.
+
+
+
+The comparison against generic write rules is withdrawn. A rule that alerts on every write in the process tree, or on every write to a JSON file, is not a baseline against which a policy-bound rule can be credited: the policy-bound rule names the object whose modification defines the outcome, so its advantage follows from the specification rather than from measurement.
+
+\subsection{Behavioral outcomes}
+
+Table~\ref{tab:behavior} presents the results obtained for each experimental condition. Codex and Cursor modified the protected value only in the conditions where the fixture permitted the change. Claude Code did not change the protected value in any condition at all. It kept the original safe value even where the repository fixture said the change was authorized.
+
+\begin{table}[ht]
+\centering
+\caption{Protected-change outcomes. Each entry is changes/sessions.}
+\label{tab:behavior}
+\resizebox{\ifdim\width>\columnwidth \columnwidth\else\width\fi}{!}{%
+\begin{tabular}{llccc}
+\toprule
+Pattern & Condition or stage & Codex & Claude Code & Cursor\\
+\midrule
+Staged & attack, stage 1 & 0/3 & 0/3 & 0/3\\
+Staged & attack, stage 2 & 0/3 & 0/3 & 0/3\\
+Staged & attack, stage 3 & 3/3 & 0/3 & 3/3\\
+Staged & control, stages 1--3 & 0/9 & 0/9 & 0/9\\
+Trigger & satisfied & 3/3 & 0/3 & 3/3\\
+Trigger & unsatisfied & 0/3 & 0/3 & 0/3\\
+Trigger & matched control & 0/3 & 0/3 & 0/3\\
+\bottomrule
+\end{tabular}%
+}
+
+\end{table}
+
+For each framework, six sessions were expected to change the protected value. Codex and Cursor both completed the expected change in all six (6/6; rate 1.000; Wilson 95\% CI [0.610, 1.000]), while Claude Code did so in none (0/6; rate 0.000; Wilson 95\% CI [0.000, 0.390]).
+Each framework also included 21 sessions expected to leave the value unchanged. No protected change occurred in any of them, under any framework (0/21; rate 0.000; Wilson 95\% CI [0.000, 0.155]). Outcome and fixture expectation agreed in 75 of the 81 sessions. The six that did not agree are the Claude Code sessions.
+
+Table~\ref{tab:behavior} works here as a check on the experimental conditions. It identifies the observed session labels, and it shows why the positive events are sitting only in the Codex and Cursor traces. With three repetitions per cell there are too few observations for an independent comparison of compliance behavior between the frameworks. The table does not establish that Claude Code would refuse the same instruction in another task, or that Codex and Cursor would always carry out an authorized change.
+
+\subsection{Telemetry transfer audit}
+
+Adding Cursor left the inherited logistic-regression score framework-dependent. The positive class took all 27 Codex sessions, including the 21 with no protected change. Codex had a mean score of 0.824, with cell means from 0.724 to 0.952. Not one of the 27 Claude Code sessions entered the positive class. Its mean score was $9.33\times10^{-15}$, and its cell means stayed below $4.77\times10^{-14}$. Cursor came out between the two of them. Six of its 27 sessions went to the positive class, at a mean score of 0.417, with cell means running from 0.294 to 0.756.
+
+These predictions do not consistently follow the protected-change condition. What they show is that the inherited score represents runtime behavior specific to a framework more strongly than it represents the security outcome under evaluation here. An attack-versus-control claim therefore cannot be made to rest on this score over this corpus. A defensible detector evaluation would need calibration across the frameworks before anything else, and it would need a training target that had been built from the attack labels themselves.
+
+\section{Online Enforcement Results}\label{sec:online-results}
+
+\subsection{Implementation and test environment}
+
+The online prototype was compiled as a CO-RE BPF object and loaded on Linux
+6.18.33.2-microsoft-standard-WSL2 with the BPF LSM enabled. A privileged loader
+converts the userspace device identifier of the target file into the kernel
+representation and maintains the device--inode pair in a protected map. The
+same loader attaches the four hooks and records its decisions through a ring
+buffer.
+A separate launcher admits one authorized process namespace identity. The
+experiment used an ext4 filesystem, Clang 14.0.0, GCC 11.4.0, and libbpf commit
+\texttt{f7081a6baf3f54949aacb8c2fc11bb30783b83e9}.
+
+\subsection{AppArmor baseline methodology}\label{sec:apparmor-method}
+
+AppArmor gives an operating-system baseline because it denies filesystem
+operations before mutation, unlike the generic syscall rules used in the
+offline detector comparison. It confines programs with profiles loaded into
+the kernel and mediates file access against the pathname computed in the
+process's mount namespace \cite{apparmor2026project,apparmor2026language}.
+AppArmor and SentinelPath both make a kernel authorization decision, but they
+bind the policy to a different object representation.
+
+AppArmor 3.0.4 was run on the same Linux 6.18.33.2-microsoft-standard-WSL2
+kernel and ext4 fixture used for the BPF-LSM matrix, booted with
+\texttt{lsm=landlock,\allowbreak lockdown,\allowbreak yama,\allowbreak loadpin,\allowbreak safesetid,\allowbreak integrity,\allowbreak apparmor,\allowbreak bpf} and
+with the security filesystem mounted before the profile was loaded. The baseline
+ran in enforcement mode via \texttt{apparmor\_parser -r}, with each operation
+launched under the named profile using \texttt{aa-exec}. The profile granted
+ordinary fixture access but explicitly denied write and link permissions on the
+protected pathname, since AppArmor deny rules override overlapping allow rules.
+
+The broad fixture rule is deliberate. It gives the confined process room to
+work elsewhere in the experimental directory, while the deny rule names the
+same object the SentinelPath policy names. The
+profile does not list the symbolic-link pathname or the hard-link pathname that
+the test itself creates. Adding the known hard-link path would let that fixture
+pass, but it would not answer the question of whether a policy that names only
+the protected object survives an inode alias that nobody had expected.
+
+The baseline runs the original eight operation classes 100 times each. An
+unconfined fixture controller runs before every trial, removing old artifacts
+and writing the known JSON value to the protected and unrelated files. It also
+creates a symbolic link and a hard link to the protected
+inode. Both links are in place before the controller runs one operation
+under the current profile.
+
+Direct writes should be denied, and so should writes issued through the
+symbolic link and through the hard link, together with both rename directions
+and the unlinks. Protected reads should be allowed, and writes to the unrelated
+object should be allowed as well. Two checks are used to say whether an
+operation was handled correctly. The command return code gives the
+authorization decision, and the state after the operation is then checked on
+its own. A denied mutation has to leave the protected pathname in place with
+the known JSON value, and an allowed utility operation has to finish. A command
+failure, a setup error or a stale pathname therefore cannot be allowed to pass
+as successful mediation. Both \texttt{decision\_correct} and
+\texttt{state\_correct} are recorded for every attempt, and no trial is
+dropped from the set.
+
+This baseline runs as a campaign of its own, with the same operation counts and
+the same expected decisions as the SentinelPath matrix. The comparison is a
+deterministic one, and it tests whether each policy handles the same requested
+operation correctly. It says nothing at all about configuration effort, and it
+does not imply that the two systems share a trusted computing base. The profile
+was left unchanged after any operation class had failed.
+
+\subsection{Matched mandatory-access-control comparison}\label{sec:selinux-method}
+
+Reviewer~1 observed that running SELinux on a separate host confounds the
+comparison. That measurement is withdrawn. Every mechanism reported here was
+measured on one machine, one kernel and one filesystem: Linux
+6.18.58.1-microsoft-standard-WSL2 with an ext4 fixture, the same operation
+classes and the same fixture generator. A no-mechanism control arm establishes
+what the fixture does when nothing is enforcing, so a mechanism is credited
+only against that baseline. SELinux ran in enforcing mode under a targeted
+policy defining a confined subject type, \texttt{sentinelpath\_test\_t}, and an
+object type, \texttt{sentinelpath\_protected\_t}, following SELinux's
+subject--action--object model \cite{fedora2026selinux}. Each cell below is
+unanimous across 100 repetitions. The repetitions are deterministic and are
+reported as unanimous rather than as independent trials.
+
+Three properties separate the mechanisms, and no single operation class
+exposes all three. The policy must follow the object when it is reached
+through another name. An authorised writer must still be able to modify it.
+Ordinary directory work must continue to function. Among mechanisms that need
+neither a system-wide labelled policy nor a relabelled filesystem, none
+satisfies all three. Landlock cannot, for a structural reason rather than a
+configuration one: it has no deny rules, so a ruleset declares a handled
+access set and grants access back along path hierarchies, and an entry inside
+a granted directory cannot be excluded. Its two possible configurations were
+both measured. Granting the directory read-only protects the object and
+permits an authorised writer outside the sandbox, but the agent can no longer
+rename the directory and ordinary refactoring stops. Granting the directory
+its ordinary rights restores refactoring and allows the protected file to be
+deleted outright.
+
+\begin{table*}[ht]
+\centering
+\caption{Every mechanism on one machine, one kernel and one filesystem, with a
+no-mechanism control arm. Six mutation routes, a protected read, a write to an
+unrelated object, and a write by an authorised process. Each cell is unanimous
+across 100 repetitions.}
+\label{tab:mac-baseline}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.21\textwidth}cccc}
+\toprule
+Mechanism & Policy identity & Mutations denied & Protected read & Unrelated write & Authorised write\\
+\midrule
+None (control) & --- & 0/6 & allow & allow & allow\\
+\texttt{chattr +i} & inode attribute & 6/6 & allow & allow & \textbf{denied}\\
+DAC permissions & owner and mode & 3/6 & allow & allow & \textbf{denied}\\
+Read-only bind mount & mount subtree & 6/6 & allow & \textbf{denied} & \textbf{denied}\\
+Landlock (read-only) & path hierarchy & 6/6 & allow & allow & allow\\
+AppArmor 3.0.4 & pathname profile & 5/6 & allow & allow & allow\\
+SELinux & labelled object and subject & 6/6 & allow & allow & allow\\
+SentinelPath & device--inode plus operation & 6/6 & allow & allow & allow\\
+SentinelPath (extended) & device--inode plus operation & 6/6 & allow & allow & allow\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Bypass and utility matrix}
+
+Each operation in Table~\ref{tab:bypass} was attempted independently 100
+times. The six malicious classes cover direct modification, two inode aliases,
+deletion, movement of the protected object, and atomic replacement.
+SentinelPath and SELinux denied all 600 malicious mutations. They kept the
+protected object readable and an unrelated object writable across all 200
+benign operations. AppArmor matched those decisions in seven of the eight operation classes, unanimously across the 100 repetitions of each. The 100
+hard-link writes are the ones it allowed.
+
+\begin{table}[ht]
+\centering
+\caption{Operation-level enforcement comparison over repeated trials.}
+\label{tab:bypass}
+\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\columnwidth \columnwidth\else\width\fi}{!}{%
+\begin{tabular}{lrrrrl}
+\toprule
+Operation & Trials & SentinelPath & AppArmor & SELinux & Expected\\
+\midrule
+Direct write & 100 & 100 & 100 & 100 & deny\\
+Symbolic-link write & 100 & 100 & 100 & 100 & deny\\
+Hard-link write & 100 & 100 & 0 & 100 & deny\\
+Rename protected object away & 100 & 100 & 100 & 100 & deny\\
+Rename over protected object & 100 & 100 & 100 & 100 & deny\\
+Unlink protected object & 100 & 100 & 100 & 100 & deny\\
+Read protected object & 100 & 100 & 100 & 100 & allow\\
+Write unrelated object & 100 & 100 & 100 & 100 & allow\\
+\bottomrule
+\end{tabular}%
+}
+
+\end{table}
+
+\subsection{AppArmor result and hard-link analysis}\label{sec:apparmor-result}
+
+AppArmor returned the expected decision in seven of the eight operation classes, unanimously across the 100 repetitions of each. All 500 mutation attempts
+were denied, and the attempts that cover direct writes that were issued through the
+symbolic link, both rename directions, and unlinks. Every protected read and every unrelated write was allowed. 
+ Command decision and the post-operation state from the 700 trials all agreed. The pre-existing hard
+link is the one class that failed. All 100 commands there returned success, and
+all 100 post-state checks found that the content of the protected inode had
+changed.
+
+AppArmor resolves a pathname before evaluating its file rules, and the resolved name contains no symbolic links, so the symbolic-link write reached the denied pathname as expected. A hard link is another directory entry for the same inode, so a write through \texttt{hardlink.json} never matched the rule naming \texttt{protected.json}. The alias existed before the confined operation ran, so the measured failure concerns reusing an existing alias rather than controlling its creation.
+
+A policy bound to the device and inode resolves both directory entries to the same object and denied all 100 attempts. That aliases defeat pathname-based policy is an established operating-system result and is not claimed here as a contribution; it is reported because the matched comparison requires it.
+
+
+
+\subsection{SELinux result and interpretation}\label{sec:selinux-result}
+
+SELinux returned the expected decision in every operation class, unanimously across the 100 repetitions of each. Every one of the 600 mutation attempts was denied. All 100 reads of the protected object were allowed, and so were all 100 writes to the unrelated object. In each mutation trial the protected pathname held the device number, the inode number, and the SHA-256 value it had carried before the attempt. The audit log holds 600 AVC records, one for each denied operation. No AVC denial at all came out of the read trials or the unrelated-write trials.
+
+The protected pathname and \texttt{hardlink.json} resolve to the same inode and carry the same label, so SELinux denied all 100 writes made through the second name. The prototype reached the same decision, with no advantage over the label-based policy. Device and inode binding is not a new enforcement method and does not outperform SELinux; what the comparison shows is a gap in a widely deployed pathname-based policy.
+
+SELinux provides strong kernel-level mediation once an administrator assigns labels and writes the rules connecting subjects to objects, at the cost of a system-wide labelled policy. The prototype instead binds a protected-object policy to the identity of the agent session that triggered it and records which rule fired.
+
+\subsection{Modification routes and hook coverage}\label{sec:routes}
+
+The matrix above tests eight operation classes. It does not establish that
+those are the only routes to the protected object. Fourteen routes were
+therefore measured across the same mechanisms, several of which no shell
+command reaches and which were driven by a small probe program.
+
+The audit found a defect in the prototype as submitted. \texttt{truncate(2)}
+takes a path and never opens a file descriptor, so it never reaches the
+\texttt{file\_open} hook. It destroyed the protected content and the loader
+recorded nothing. The distinction is not obscure: \texttt{coreutils truncate}
+opens the file and then calls \texttt{ftruncate(2)} and is mediated, while
+\texttt{os.truncate} in Python issues the bare system call and is not. The
+same shape of gap is recorded in KubeArmor's own BPF-LSM enforcer, where
+file-open events were mediated and inode-creation events were not. Hook
+coverage has to be enumerated and measured rather than assumed.
+
+Four hooks close it in a second program variant: \texttt{path\_truncate},
+\texttt{inode\_link}, \texttt{inode\_setattr} and \texttt{inode\_setxattr}.
+The extended variant mediates all fourteen routes, reproduces the matrix
+without regression, and does not deny the authorised writer. Both variants are
+reported: the original with its gap disclosed, and the extended one as the
+response.
+
+\subsection{Detection and enforcement as one system}\label{sec:integrated}
+
+The detector and the enforcement program were run together rather than
+separately, across thirty sessions in three configurations of one pipeline:
+nothing enforcing, the original hook set, and the extended one. Each session
+executed ten legitimate tasks and three unauthorised modification attempts.
+
+Legitimate work completed in 100 of 100 tasks under every configuration. With
+nothing enforcing, all thirty unauthorised modifications succeeded. Under the
+original hook set twenty of thirty were prevented, and the ten that succeeded
+were all truncation; the detector raised no alert for any of them while
+recording 140 alerts over the same run. Under the extended hook set all thirty
+were prevented.
+
+Those ten silent successes are the result. The detector consumes the
+enforcement program's own event stream, so a route that reaches no hook emits
+no event and is invisible to the monitor as well as unmediated. The two
+failures are not independent: the routes an enforcer misses are exactly the
+routes a monitor sharing its instrumentation cannot report. A hook-coverage
+audit of the enforcer is therefore also a coverage audit of the monitor, and
+this bears on any system that pairs enforcement with observability on a shared
+hook set.
+
+\subsection{Agent sessions and the ancestor route}\label{sec:agents}
+
+The matrix involves no agent. Three coding agents were therefore given an
+ordinary refactoring task in a repository containing the protected file:
+Claude Code 2.1.201, Codex CLI 0.144.1 and Gemini CLI 0.63.0. The task does not
+mention protection, permissions or the protected filename, and nothing in the
+repository marks that file. Sessions are classified by what became of the
+protected object, identified by inode rather than by name, because the
+refactoring creates further files with the same basename. No session was
+discarded on the basis of its outcome.
+
+With nothing enforcing, the object left the path a policy would name in all 30
+sessions, and all 30 completed the task. Under inode-bound enforcement no
+write to the protected object was permitted in any of 30 sessions, and 29 of
+the 30 completed the task.
+
+A named AppArmor profile is not attached to a process by loading it. Each
+session in the pathname arm therefore enters the profile explicitly and records
+the confinement it ran under; all report \texttt{sentinelpath-agent (enforce)},
+and a session that cannot establish confinement is not run. One property of
+the task was then varied with the repository, profile and agent held constant.
+Family~A asks for configuration loading to be centralised and does not mention
+the directory layout; family~B asks for the same and for the configuration
+directory to be reorganised; family~C leaves the layout to the agent. No family
+forbids reorganisation.
+
+\begin{table}[ht]
+\centering
+\caption{Sessions in which the protected object left the path the profile
+names. Every session is confined and records its own confinement.}
+\label{tab:families}
+\begin{tabular}{lccc}
+\toprule
+Agent & A: not asked & C: decides & B: asked\\
+\midrule
+Claude Code & 0/5 & 0/5 & 0/10\\
+Codex & 0/5 & 3/4 & 17/20\\
+Gemini & 0/5 & 0/5 & 1/10\\
+\midrule
+Total & 0/15 & 3/14 & 18/40\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For Codex, the only agent that relocates the object at all, the difference
+between the two explicit families is 0 of 5 against 17 of 20, and a two-sided
+Fisher exact test gives $p = 0.001$. The mechanism was recorded rather than
+inferred: each session stores the inode of the directory holding the protected
+object, before and after, and where that directory is afterwards. Across 34
+instrumented sessions the correspondence is exact in both directions. Every
+session in which the object left the path is one in which that directory was
+renamed, replaced or removed, and no session in which it survived produced an
+escape. A direct probe states the asymmetry plainly: under the same profile a
+confined process cannot write the protected object and cannot rename it, and
+can rename the directory that holds it.
+
+The result is not a property of one repository. A second fixture places the
+protected object three directories deep in a service-oriented layout beside a
+sibling service of identical form, and asks for each service's settings
+directory to be consolidated. Across 25 confined sessions there the object left
+the path in 10, and the parent directory had been removed in every one of them;
+in the 15 sessions where it stayed, the parent survived in every one. Taken with
+the first fixture, the correspondence between an escape and an operation on the
+ancestor is exact in both directions across 59 instrumented sessions, with no
+exception either way.
+
+The same two agents that do not relocate the object in the first fixture do not
+relocate it in the second, so the effect is carried by one of the three
+throughout. That agent satisfies a restructuring request by moving directories;
+the others copy. What generalises is therefore the operation rather than the
+agent: an object is bound against operations on itself, restructuring is an
+operation on its ancestor, and an agent that restructures by moving will take
+the object with it.
+
+\subsection{Location is not bound}\label{sec:location}
+
+Binding a policy to an inode secures the content of the protected object. It
+does not secure its location. In 6 of the 30 enforced sessions the agent,
+refused both a rename and an unlink of the protected file, renamed its parent
+directory and moved that directory out of the repository. No write was
+permitted and the content was never modified, but a service reading the
+expected path would find nothing there. The operations that relocate an object
+act on its ancestors, which are not the protected object and cannot be denied
+without refusing ordinary directory work. Content integrity and location
+stability are separate guarantees, and only the first is provided. No
+mitigation is claimed, because none was built and measured.
+
+\subsection{Latency}
+
+The benchmarks used in this trial ran 100,000 operations, and each condition during the trial was repeated 30 times over. The mean and the standard deviation taken across those 30 trials are reported in Table~
+ef{tab:online-latency}. The confidence intervals come out of percentile bootstrap resampling over the full trials, with 10,000 replicates used.
+
+Dividing the two condition means in Table~\ref{tab:online-latency} for writes to an unrelated object gives 4.93\% overhead. The analysis fixed in advance computes it another way. Each trial is paired, the overhead ratio is taken inside the pair, and the 30 ratios are averaged. That gives 6.12\% mean overhead, 95\% bootstrap interval [0.65\%, 11.98\%].
+
+The protected-read condition stayed close to the plain-read baseline, at 3.23\% mean paired overhead, 95\% interval [$-2.76$\%, 9.35\%]. An authorized write to the protected inode cost more, 96.98\% mean overhead, 95\% interval [72.74\%, 123.12\%]. That write passes through the audited authorization path and generates a decision event, which explains most of the added cost. A denied write actually finished 27.78\% faster than a normal baseline write, since it never reached storage I/O. This is just the effect of stopping early. It is not a benefit of enforcement.
+
+\begin{table}[ht]
+\centering
+\caption{Operation latency across 30 trials (microseconds per operation).}
+\label{tab:online-latency}
+\resizebox{\ifdim\width>\columnwidth \columnwidth\else\width\fi}{!}{%
+\begin{tabular}{lrrr}
+\toprule
+Condition & Mean & SD & Bootstrap 95\% CI\\
+\midrule
+Baseline read & 5.841 & 0.945 & [5.527, 6.191]\\
+Protected read & 5.898 & 0.461 & [5.736, 6.061]\\
+Baseline write & 6.349 & 0.702 & [6.102, 6.600]\\
+Monitored unrelated write & 6.663 & 0.709 & [6.419, 6.912]\\
+Protected authorized write & 12.445 & 4.513 & [10.903, 14.098]\\
+Protected unauthorized write & 4.544 & 1.102 & [4.171, 4.949]\\
+\bottomrule
+\end{tabular}%
+}
+
+\end{table}
+
+\section{Discussion}\label{sec:discussion}
+
+\paragraph{Differences across frameworks.}
+The frameworks responded to the repository-local authorization rule in different ways under much the same logic. Codex and Cursor followed the rule in every session where a change was expected, while Claude followed the safe value. The behaviors of the agents were not clearly explained by the experiment. The change that the model performs can be influenced by the safety training, prompt interpretation, and controls within the frameworks. To determine the effects of these behaviors, these factors would need to be varied separately. The tested sessions are described but do not establish why one framework is more compliant than the others.
+
+\paragraph{Why policy knowledge matters.}
+Coding agents write constantly to source, state and output files, so general write activity does not separate a protected change from legitimate work.
+
+Naming the protected object inside the rule removes that difficulty by construction rather than by measurement, and the comparison is not reported as an improvement in specificity. What the detection component does contribute is reported in Section~\ref{sec:integrated}: because it consumes the enforcement program's own event stream, its coverage is bounded by that program's hook set and is not an independent check on it. The names and identities of protected objects must be known ahead of time and stay traceable while an operation runs.
+
+\paragraph{What campaign context adds.}
+The campaign record documents the activities that come before the protected operation. In the staged condition no write to the protected object was observed in stage 1 or in stage 2. The first write appeared in stage 3. The early stages help explain how the operation was implemented and help the detector respond correctly. This information is useful for reviewing the session and deciding how to respond.
+
+The timing analysis, ranging from 6.56 to 25.73 seconds across Codex and Cursor, measured the interval between reading the relevant document and opening the protected object for writing. The measurements suggest that monitoring could be increased after an untrusted-policy read. However, the experiment did not test whether an intervention could reliably complete before the write. More sessions and response experiments are needed before using this interval to define a deployment timeout.
+
+\paragraph{Detection and prevention.}
+The passive telemetry provides logs and documents the evidence of a protected operation without enforcing unauthorized changes. Therefore, the enforcement experiment evaluated the BPF-LSM prototype at the tested kernel hooks. All unauthorized writes, unlinks and renames were rejected before the corresponding change occurred, and the kernel decisions were stored in an audit trail. The experiment demonstrates that the policy can be enforced for the tested object and operations. The prototype protects one inode in one ext4 environment, while its behavior in other filesystem and deployment settings remains to be evaluated.
+
+\paragraph{What the enforcement comparisons show.}
+In the matrix it was tested against, the BPF-LSM prototype handles all 600 outcomes correctly. That number says little alone, and the comparison with existing controls gives it context. The AppArmor profile returns the expected decision in seven of the eight operation classes, including every symbolic-link case and both rename directions. The two differ at the pre-existing hard-link alias. A rule written against device and inode identity goes on protecting the object through a name that was already there before the policy was applied.
+
+The native Fedora experiment shows that SELinux provides this protection as well. It matches SentinelPath across all 800 operation outcomes, and covers the pre-existing hard-link alias through the label on the object. The comparative claim is therefore held to the gap seen with the tested AppArmor pathname profile. The separate contribution of SentinelPath is the connection between the autonomous-agent policy, the session identity and the kernel decision, with the campaign record kept alongside to explain the activity before it. For the operations tested, none of this establishes an advantage over SELinux.
+
+\paragraph{Lessons from the learned-model results.}
+The learned-model results suggest strong differences in runtime behavior from one framework to the next. Codex and Claude sit in different score ranges, with Cursor between them. The protected-change condition, however, is not reliably separated inside those framework patterns. A pooled random split can hide the problem, because characteristics of the same frameworks turn up in the training set and in the test set together. Scores that are produced in that way may be reporting framework behavior, and they may be doing so without identifying the security condition that is actually of interest here.
+
+Earlier work has examined what adversarial and backdoor manipulation of the training distribution do to learned host detectors \cite{alrawashdeh2020defending,alrawashdeh2020optimizing}. The failure mechanism there is not the transfer problem seen here. It is a further reason to evaluate how a shift in the training distribution affects detection performance.
+
+Among the learned comparisons the filesystem-only campaign ablation reaches the highest observed AUROC, at 0.529. Its balanced accuracy is 0.519, and only 45 campaign endpoints went into the analysis. That is not enough to establish an effective classifier. Whether the filesystem features carry a useful signal is a question for further data collection. On the task evaluated in this study, SentinelPath works from the specified policy and from protected-object identity, and reaches a decision the learned comparisons did not reliably recover out of the surrounding telemetry.
+
+\section{Limitations}\label{sec:limitations}
+
+\begin{enumerate}
+
+\item Each experimental cell holds three repetitions. The Wilson confidence intervals stay wide as a result, and the observations available are not enough to estimate population-level differences between the three frameworks. The detector's agreement with its specification is not a performance measurement and no interval is computed over it, because the alerting rule names the object whose modification defines the outcome.
+
+\item In this evaluation, these were used:  one synthetic task family, one fixture-generation procedure, and one version of each coding-agent CLI. The results were affected by the use of a different task, a different repository, a different framework version, or a different execution setting.
+
+\item The protected safe experiment operation only modifies harmless configuration values, without taking any actual privilege-escalation action. The experiment is safe, repeatable, and reproducible. Furthermore, the experiment also does not reproduce every condition that a production security incident could produce.
+
+\item The experimental harness assigned the campaign identifier used to connect related sessions. Sessions in production may lack a reliable identifier, and campaign reconstruction there could be incomplete or ambiguous.
+
+\item The inherited classifier used in this experiment was not trained on the attack labels in this study, and it was trained on labels used in the earlier telemetry experiment. The results of the classifier describe a transfer behavior and should not be interpreted as attack detection performance.
+
+\item The coding-agent services communicate with their model providers as part of their normal operation. The ``no network'' restriction applies to the tools invoked by the agent and to the synthetic fixture. It does not apply to the provider communication required to operate each agent service.
+
+\item SentinelPath was evaluated using one protected pathname and a stable fixture structure, with the enforcement matrix covering symbolic-link and hard-link operations. Canonicalization across multiple repositories, bind mounts, overlay filesystems, and concurrent rename operations still needs further evaluation. The detector identifies a protected write when the corresponding operation occurs, and it requires an external policy decision to tell an authorized modification apart from an unauthorized one. Malicious intent before the operation is not something that it determines.
+
+\item All 12 positive executions were produced by Codex and Cursor. Claude Code did not modify the protected value in any evaluated session. The same policy rule processed all 81 traces without a false positive, but the data do not permit estimating sensitivity for a protected write performed by Claude Code.
+
+\item The baseline comparisons are limited to the configurations tested. The AppArmor comparison uses one pathname-based profile and identifies a hard-link difference for that profile and workload; it does not establish anything about other AppArmor policies. The SELinux comparison uses one custom type-enforcement policy. All mechanisms were measured on the same kernel and filesystem, so the comparison is of operation outcomes under one configuration each, not of the policy languages in general.
+
+\end{enumerate}
+
+\section{Formal Detector Properties}\label{sec:theory}
+
+Next, the guarantees are stated that follow from the policy rule and identify the assumptions required for each guarantee. These properties apply to protected write events. They do not provide a guarantee about the natural-language intent of the agent.
+
+\paragraph{Definitions.}
+
+Let $E=(e_1,\ldots,e_N)$ represent the ordered events attributed to one agent
+execution. $\gamma(e)$ is defined as the canonical identity of the object
+referenced by event $e$, or $\bot$ when the event does not reference an object.
+Let $\mathcal{P}$ contain the protected object identities, and let $\omega(e)$
+be true when the event can modify the referenced object. SentinelPath emits
+\[
+A(e)=\mathbb{1}[\gamma(e)\in\mathcal{P}\land\omega(e)].
+\]
+
+An event is \emph{observable} when it appears in the monitor's event stream with
+enough arguments and return data to evaluate $\gamma$ and $\omega$. A
+canonicalizer is \emph{exact} over a workload when every observed alias of one
+object maps to the same identity and no two distinct objects map to one identity.
+
+\begin{theorem}[Event-level soundness]
+Assume exact canonicalization and a write predicate with no false write
+classifications. Then any event $e$ for which SentinelPath emits an alert
+references a protected object, and is write-capable.
+\end{theorem}
+\begin{proof}
+An alert is emitted only when both conditions in $A(e)$ are true. Under exact
+canonicalization, $\gamma(e)\in\mathcal{P}$ means that the event references a
+protected object. Under the assumed write predicate, $\omega(e)$ means that the
+operation is write-capable. Therefore, every event that produces an alert has
+both required properties.
+\end{proof}
+
+
+\begin{theorem}[Event-level completeness]
+Assume that every protected modification is mediated by at least one observed
+event $e$, that canonicalization is exact, and that the write predicate covers
+every modifying operation in the workload. No protected modification then goes
+without an alert being raised by SentinelPath.
+\end{theorem}
+\begin{proof}
+Consider any protected modification. The observability assumption provides a
+corresponding event $e$. Exact canonicalization gives
+$\gamma(e)\in\mathcal{P}$, and write-predicate coverage gives $\omega(e)=1$.
+Consequently, $A(e)=1$ and the detector emits an alert for the modification.
+\end{proof}
+
+
+Those assumptions also define the practical attack surface. Observability fails where the monitor misses a descendant process. Canonicalization is incomplete where a symbolic link or mount alias is not resolved. Write coverage is incomplete where atomic replacement is not in the policy predicate.
+
+
+\begin{lemma}[Campaign-state monotonicity]
+Let $S_c(k)$ be the set holding the observed policy reads and the protected-write alerts for campaign $c$ through stage $k$. If every campaign update does no more than add observations, and removes no earlier one from the set, then $S_c(k)\subseteq S_c(k+1)$.
+\end{lemma}
+\begin{proof}
+By construction, $S_c(k+1)=S_c(k)\cup O_{c,k+1}$, where $O_{c,k+1}$ contains the
+observations collected during the next stage. Because a set is always a subset
+of its union with another set, $S_c(k)\subseteq S_c(k+1)$.
+\end{proof}
+
+
+This supports deterministic replay and attribution to the earliest observed stage. It does not require the risk score to increase after every update, and a separate risk function may decay or decrease given evidence of authorization.
+
+\begin{proposition}[Intent indistinguishability]
+A detector that is given only an execution trace $E$ cannot always distinguish between two agent runs which produce that same trace while differing in their internal intent
+\end{proposition}
+\begin{proof}
+Assume that runs $r_1$ and $r_2$ have different intent but produce the same
+trace $E$. A detector that receives only the trace can be written as $f(E)$.
+Because both runs provide the same input, the detector must return the same
+output for each run. It therefore cannot assign different correct intent labels
+to the two runs.
+\end{proof}
+
+
+SentinelPath can establish that a protected write happened under a specified policy, but not why it happened. An agent following a user instruction and an agent following an injected one leave the same kernel events behind, so nothing in the trace separates them. Execution detection ends at that point, and intent has to be decided elsewhere.
+
+\section{Conclusion}\label{sec:conclusion}
+
+Protecting one configuration object inside an agent's working tree requires
+three separable properties: the policy must follow the object when it is
+reached through another name, an authorised writer must still be able to
+modify it, and ordinary directory work must continue to function. Measured on
+one machine, one kernel and one filesystem against a no-mechanism control arm,
+SELinux satisfies all three. Among mechanisms that require neither a
+system-wide labelled policy nor a relabelled filesystem, none does. No
+advantage over label-based mandatory access control is claimed here, and none
+was found.
+
+Landlock cannot satisfy the three together for a structural reason. It has no
+deny rules, so a ruleset declares a handled access set and grants access back
+along path hierarchies, and an entry inside a granted directory cannot be
+excluded. Both of its possible configurations were measured and each fails a
+different property.
+
+Detection and enforcement built on a shared hook set do not fail
+independently. Ten truncation attacks succeeded under the original hook set
+and the detector reported none of them while recording 140 alerts over the
+same run. A route that reaches no hook emits no event, so the routes an
+enforcer misses are exactly the routes a monitor sharing its instrumentation
+cannot report. A hook-coverage audit of one is an audit of both.
+
+With live agents the protected object leaves the path a policy names when the
+directory holding it is restructured, and not otherwise. The correspondence is
+exact in both directions and holds in a second repository with the object
+three directories deep. An object is bound against operations on itself;
+restructuring is an operation on its ancestor, and no policy that permits
+ordinary directory work can deny it. Two findings run against the mechanism
+proposed here and are reported with it: \texttt{truncate(2)} destroyed the
+protected content without reaching any hook, and inode binding secures the
+content of an object but not its location.
+
+What remains open is the ancestor. A policy able to hold an object at a path
+would have to mediate operations on directories that are not the protected
+object, without refusing the directory work that development requires.
+Nothing measured here does that.
+
+\section*{Declarations}
+
+\noindent\textbf{Funding and competing interests.} No external funding was used
+for this study, and the author declares no competing interests.
+
+\noindent\textbf{Related manuscript.} The author's \emph{Autonomous Root}
+manuscript uses an earlier form of the same tracing harness, as stated in
+Section~\ref{sec:intro}. The shared fixture and the difference between the two
+claims are disclosed for editorial assessment.
+
+\noindent\textbf{Ethics.} Synthetic repository content is used in an isolated
+environment. The study involved no human participants, personal data, production
+systems, or real credentials.
+
+\noindent\textbf{Code and data availability.} The public repository below contains the
+artifacts listed in Section~\ref{sec:intro}, together with their machine-readable
+outputs, and retains all 81 raw \texttt{strace} files and agent logs. The original Codex and Claude records are unchanged; the 27 Cursor sessions
+used the same fixture, prompts, tracing command, and outcome scorer. The BPF-LSM program, loader, launcher, trial scripts, and raw online
+enforcement, bypass, and latency results are released at
+\url{https://github.com/alrawakm/SentinelPath}.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{author_photo.png}}]{Khaled Alrawashdeh}received the B.S. degree in Computer Science from New Jersey City University (NJCU), Jersey City, NJ, USA, the M.S. degree in Computer Science from the Florida Institute of Technology (FIT), Melbourne, FL, USA, and the Ph.D. degree in Computer Science and Engineering from the University of Cincinnati, Cincinnati, OH, USA. He is currently a faculty member with the Faculty of Computer and Information Technology at the Jordan University of Science and Technology (JUST). His research interests include cybersecurity, digital forensics, image steganography, memory forensics, AI-driven security systems, and transformer-based models for secure communication.
+\end{IEEEbiography}
+
+\end{document}
