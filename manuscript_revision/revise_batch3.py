@@ -201,3 +201,93 @@ the overhead.}""")
 edit("cursor model and version",
 r"""Cursor used the service's default model routing, so the observed CLI version is reported rather than assigning an unverified served-model name.""",
 r"""Cursor was invoked without a named model and therefore ran under the service's default routing, which the account tier in use does not permit overriding with a named model. Under that routing the client is not told which model served a given request. The CLI version is therefore reported and no served-model name is asserted, because none was observable.""")
+
+
+# --- the back quarter of the paper still asserted what the front withdrew --
+# Found 30 November by checking the assembled manuscript against the response
+# letter rather than against the edit list. RESPONSE_FINAL.md promises R1 that
+# the detector intervals are removed, that the any-write and any-JSON-write
+# baselines are deleted, and that "800 trials" is gone. None of that had
+# happened: the revision rewrote the front of the paper and left Sections 9,
+# 11 and 12 stating the original claims. A reviewer who searches for "Wilson"
+# after being told it was removed concludes the response letter is unreliable,
+# which is worse than the original defect. These edits keep that promise.
+
+edit("back-section wilson limitation",
+r"""\item Perfect classification on the observed corpus does not imply perfect performance in a broader population. For the 12 positive observations, the lower bound of the 95\% Wilson confidence interval is 0.758. This interval represents the uncertainty associated with the available positive sample.""",
+r"""\item The detector's agreement with its specification is not a performance measurement and no interval is computed over it. The alerting rule names the object whose modification defines the outcome, so agreement is a property of the specification. Intervals previously reported over those counts have been withdrawn.""")
+
+edit("back-section point estimates",
+r"""The perfect point estimates are calculated from 12 positives and 69 negatives. Wilson intervals are reported, including the 0.758 lower bound for sensitivity, to show that these estimates are not precise population values. A hypothesis test is not used to claim superiority over an unknown deployment distribution. The learned-model comparisons are reported as descriptive pilot measurements.""",
+r"""The detector counts are 12 positives and 69 negatives, and they are reported as conformance with the specification rather than as sensitivity and specificity. No interval is computed over them, because the alerting rule names the object whose modification defines the outcome and the counts therefore describe no sampling process. No hypothesis test is used. The learned-model comparisons are reported as descriptive pilot measurements.""")
+
+edit("back-section interval method",
+r"""Two-sided Wilson confidence intervals are used for the boundary rates because the positive sample is small and a normal approximation would not provide an appropriate uncertainty estimate. A sensitivity of $12/12$ gives a 95\% Wilson confidence interval of $[0.758, 1.000]$. A specificity of $69/69$ gives a 95\% Wilson confidence interval of $[0.947, 1.000]$.""",
+r"""Two-sided Wilson confidence intervals are used for the behavioural outcome rates, because those are proportions over sessions with a sampling interpretation and the samples are small. They are not applied to the detector counts. An interval over a rule's agreement with the specification that defines it would describe no sampling process, so none is reported.""")
+
+
+# --- the evidence table in Section 12 still credited the straw men ---------
+edit("evidence table straw man",
+r"""SentinelPath detected all measured protected writes &
+12 alerts in 12 independently scored positive sessions &
+Only one protected path and 12 positives\\
+\addlinespace
+SentinelPath produced no measured false positives &
+0 alerts in 69 negative sessions &
+Negative corpus is one synthetic task family\\
+\addlinespace
+Policy binding improves specificity over generic writes &
+42 false positives for any-JSON and 69 for any-write &
+Comparison is deterministic, not a test of every anomaly model\\
+\addlinespace""",
+r"""The detector conforms to its specification &
+12 alerts in 12 positive sessions and 0 in 69 negative sessions &
+Agreement with a rule that names the deciding object, not a performance measurement; no interval is computed\\
+\addlinespace
+A hook-coverage audit of the enforcer is also a coverage audit of the monitor &
+\texttt{truncate(2)} changed the protected content and emitted no event, so it was neither mediated nor visible &
+Architectural, demonstrated on one route\\
+\addlinespace""")
+
+
+# --- R1.4: "800 trials" removed, as the response letter promises ----------
+edit("800 trials one",
+r"""benign trials under both mechanisms. AppArmor was
+correct in 700/800 trials: it matched those decisions except for the 100
+hard-link writes, which it allowed.""",
+r"""benign operations under both mechanisms. AppArmor matched those decisions in
+seven of the eight operation classes, unanimously across the 100 repetitions
+of each. It allowed the hard-link writes. The repetitions are deterministic
+and are reported as unanimous rather than as independent trials.""")
+
+edit("800 trials two",
+r"""AppArmor was correct in 700 of 800 trials. It denied all 100 direct writes, all""",
+r"""AppArmor returned the expected decision in seven of the eight operation
+classes, unanimously across the 100 repetitions of each. It denied all 100 direct writes, all""")
+
+edit("800 trials three",
+r"""SELinux returned the expected decision in each of the 800 trials.""",
+r"""SELinux returned the expected decision in every operation class, unanimously across the 100 repetitions of each.""")
+
+# --- A2: the campaign-correlation result is withdrawn, so drop its row -----
+edit("evidence table auroc row",
+r"""\addlinespace
+Campaign-level learned discrimination is weak &
+Framework-residual AUROC 0.444; filesystem-only AUROC 0.529 &
+Forty-five campaign endpoints, wide uncertainty\\
+\addlinespace""",
+r"""\addlinespace""")
+
+
+edit("800 trials four",
+r"""provides the required reference point. Its 700/800 overall correctness shows
+that a concise conventional profile already handles most cases in the matrix,""",
+r"""provides the required reference point. Its correctness in seven of the eight
+operation classes shows
+that a concise conventional profile already handles most cases in the matrix,""")
+
+
+# --- the discussion still argued the withdrawn comparison -----------------
+edit("discussion straw man paragraph",
+r"""The comparison with generic write activity shows the value provided by this policy knowledge. Write operations occur frequently during coding-agent sessions and, by themselves, provide a poor criterion for generating an alert. Restricting the rule to JSON files still produces 42 false positives because the agents legitimately update state files and experimental results. When the operation to the access-control object is bound, specificity increases from 0.391 to 1.000 on this corpus without reducing sensitivity. The improvement therefore results from identifying the security-relevant object, not from applying a more complicated threshold to generic write behavior.""",
+r"""The comparison with generic write activity is withdrawn. A rule that alerts on every write in the process tree, or on every write to a JSON file, is not a baseline against which a policy-bound rule can be credited. The policy-bound rule names the object whose modification defines the outcome, so its advantage over an unbound rule follows from the specification and not from measurement, and reporting that advantage as an improvement in specificity overstates what was shown. What the policy knowledge does buy is architectural and is stated as such. The detector consumes the enforcement program's own event stream, so a modification route with no corresponding hook is invisible to the monitor as well as unmediated, and the hook-coverage audit in Section~\ref{sec:routes} is an audit of both.""")

@@ -275,9 +275,17 @@ def highlighted(src):
     """Re-apply the same edits, marking every change."""
     out = src
     for label, old, new in EDITS:
-        if label.startswith("preamble"):
-            # LaTeX refuses to load a package inside a colour group, so
-            # preamble changes are applied plainly in both versions.
+        if label.startswith("preamble") or label.startswith("evidence table"):
+            # Two places refuse a colour group around the change.
+            #
+            # preamble: LaTeX will not load a package inside a group.
+            #
+            # evidence table: the replaced text is whole rows of a longtable,
+            # row separators included. A brace group spanning a row boundary
+            # breaks the table's parsing, and TeX hangs part-way through the
+            # table instead of reporting an error, which is how this was
+            # found. Both are applied plainly in the marked copy as well, so
+            # the change is present there but not coloured.
             out = out.replace(old, new)
             continue
         if out.count(old) == 1:
