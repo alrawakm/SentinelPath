@@ -1,11 +1,17 @@
->>> AUTHOR REVIEW — draft, 29 November 2026. Rewrite in your voice.
+>>> AUTHOR REVIEW — draft, updated 30 November 2026. Rewrite in your voice.
 >>>
->>> **Do not send this until `main.tex` has been revised.** It describes a
->>> manuscript that does not yet exist; the evidence, tables and response are
->>> ready, the rewritten paper is not. See `COMPLETENESS_AUDIT.md`.
+>>> The earlier warning on this draft said not to send it because `main.tex`
+>>> had not been revised. **That no longer applies — the manuscript is
+>>> revised and builds clean.** See `COMPLETENESS_AUDIT.md`.
 >>>
 >>> The original manuscript number must appear — the decision letter requires
 >>> it so the records link to the same editor and reviewers.
+>>>
+>>> **Decide which manuscript you are enclosing before you send this.**
+>>> `main.pdf` keeps the submitted section order; `main3.pdf` moves the
+>>> enforcement result ahead of the detection work. The response document
+>>> tells Reviewer 1 the paper was restructured, so that reply needs rewriting
+>>> if you enclose `main.pdf`. This letter assumes `main3.pdf`.
 
 ---
 
@@ -58,6 +64,21 @@ an alias, but through the reorganisation the task asked for. Five further
 sessions confirmed the relocated object was then writable by a confined
 process, with a control showing the profile still denied the path it names.
 
+**Reviewer 2's request that detection and enforcement be evaluated as one
+system is met, and it produced the revision's most general result.** Running
+them as a single pipeline across thirty sessions, legitimate work completed in
+every one of a hundred tasks under all three configurations. Under the
+original hook set, ten attacks succeeded — all of them truncation — and the
+detector raised no alert for any of them, while recording 140 alerts over the
+same run. The routes an enforcer misses are precisely the routes a monitor
+sharing its instrumentation cannot report, so the two failures are correlated
+rather than independent, and a hook-coverage audit of one is an audit of both.
+We believe this holds for any system that pairs enforcement with observability
+on a shared hook set, which includes the deployed systems we cite.
+
+**We have also restructured the paper so the enforcement result leads and the
+detection work supports it**, as Reviewer 1 asked.
+
 **Three findings in this revision are unfavourable to us, and we report
 them.** The hook audit the reviewers asked for revealed that `truncate(2)`
 bypassed our prototype entirely and destroyed the protected content without
@@ -100,8 +121,9 @@ kmalrawashdeh@just.edu.jo
 >>> - The GitHub branch is live and public; confirm it still is on the day you
 >>>   submit, and consider merging it to `main` at that point so a reader
 >>>   following the citation lands on the current state.
->>> - If the Cursor version cannot be recovered, one sentence here or in the
->>>   response should say it was not recorded at the time.
+>>> - The Cursor version needed no recovery. It was already in the submitted
+>>>   manuscript, and the revision now also gives the reason no model name
+>>>   accompanies it. Nothing is owed here.
 >>> - Length: journals differ on cover-letter length. If this is too long,
 >>>   the three paragraphs that must survive are the withdrawal of the
 >>>   original claim, the matched-hardware SELinux result, and the
