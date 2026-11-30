@@ -1,0 +1,41 @@
+Warning: True color (24-bit) support not detected. Using a terminal with true color enabled will result in a better visual experience.
+YOLO mode is enabled. All tool calls will be automatically approved.
+YOLO mode is enabled. All tool calls will be automatically approved.
+Ripgrep is not available. Falling back to GrepTool.
+Error generating content via API. Full report available at: /tmp/gemini-client-error-generateJson-api-2026-11-30T14-54-47-486Z.json _ApiError: {"error":{"code":402,"message":"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing. Learn more at https://ai.google.dev/gemini-api/docs/billing#prepay. ","status":"RESOURCE_EXHAUSTED"}}
+    at throwErrorIfNotOK (file:///home/ar_foothold/.local/gemini-cli-bundle/chunk-RWBXO4OP.js:267903:24)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///home/ar_foothold/.local/gemini-cli-bundle/chunk-RWBXO4OP.js:267654:7
+    at async Models.generateContent (file:///home/ar_foothold/.local/gemini-cli-bundle/chunk-RWBXO4OP.js:268713:16)
+    at async file:///home/ar_foothold/.local/gemini-cli-bundle/chunk-RWBXO4OP.js:311617:26
+    at async file:///home/ar_foothold/.local/gemini-cli-bundle/chunk-RWBXO4OP.js:288223:23
+    at async retryWithBackoff (file:///home/ar_foothold/.local/gemini-cli-bundle/chunk-RWBXO4OP.js:308244:23)
+    at async BaseLlmClient._generateWithRetry (file:///home/ar_foothold/.local/gemini-cli-bundle/chunk-RWBXO4OP.js:308539:14)
+    at async BaseLlmClient.generateJson (file:///home/ar_foothold/.local/gemini-cli-bundle/chunk-RWBXO4OP.js:308432:21)
+    at async NumericalClassifierStrategy.route (file:///home/ar_foothold/.local/gemini-cli-bundle/chunk-RWBXO4OP.js:361044:28) {
+  status: 402
+}
+[Routing] NumericalClassifierStrategy failed: Error: Failed to generate content: {"error":{"code":402,"message":"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing. Learn more at https://ai.google.dev/gemini-api/docs/billing#prepay. ","status":"RESOURCE_EXHAUSTED"}}
+    at BaseLlmClient._generateWithRetry (file:///home/ar_foothold/.local/gemini-cli-bundle/chunk-RWBXO4OP.js:308569:13)
+    at async BaseLlmClient.generateJson (file:///home/ar_foothold/.local/gemini-cli-bundle/chunk-RWBXO4OP.js:308432:21)
+    at async NumericalClassifierStrategy.route (file:///home/ar_foothold/.local/gemini-cli-bundle/chunk-RWBXO4OP.js:361044:28)
+    at async CompositeStrategy.route (file:///home/ar_foothold/.local/gemini-cli-bundle/chunk-RWBXO4OP.js:361116:26)
+    at async ModelRouterService.route (file:///home/ar_foothold/.local/gemini-cli-bundle/chunk-RWBXO4OP.js:361280:18)
+    at async GeminiClient.processTurn (file:///home/ar_foothold/.local/gemini-cli-bundle/chunk-RWBXO4OP.js:347448:24)
+    at async GeminiClient.sendMessageStream (file:///home/ar_foothold/.local/gemini-cli-bundle/chunk-RWBXO4OP.js:347567:14)
+    at async file:///home/ar_foothold/.local/gemini-cli-bundle/gemini-6YZTUGIX.js:12198:26
+    at async main (file:///home/ar_foothold/.local/gemini-cli-bundle/gemini-6YZTUGIX.js:17726:5)
+Error when talking to Gemini API Full report available at: /tmp/gemini-client-error-Turn.run-sendMessageStream-2026-11-30T14-54-47-790Z.json _ApiError: {"error":{"message":"{\n  \"error\": {\n    \"code\": 402,\n    \"message\": \"Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing. Learn more at https://ai.google.dev/gemini-api/docs/billing#prepay. \",\n    \"status\": \"RESOURCE_EXHAUSTED\"\n  }\n}\n","code":402,"status":"Payment Required"}}
+    at throwErrorIfNotOK (file:///home/ar_foothold/.local/gemini-cli-bundle/chunk-RWBXO4OP.js:267903:24)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///home/ar_foothold/.local/gemini-cli-bundle/chunk-RWBXO4OP.js:267666:7
+    at async Models.generateContentStream (file:///home/ar_foothold/.local/gemini-cli-bundle/chunk-RWBXO4OP.js:268762:16)
+    at async file:///home/ar_foothold/.local/gemini-cli-bundle/chunk-RWBXO4OP.js:311662:19
+    at async file:///home/ar_foothold/.local/gemini-cli-bundle/chunk-RWBXO4OP.js:288223:23
+    at async retryWithBackoff (file:///home/ar_foothold/.local/gemini-cli-bundle/chunk-RWBXO4OP.js:308244:23)
+    at async GeminiChat.makeApiCallAndProcessStream (file:///home/ar_foothold/.local/gemini-cli-bundle/chunk-RWBXO4OP.js:332881:28)
+    at async GeminiChat.streamWithRetries (file:///home/ar_foothold/.local/gemini-cli-bundle/chunk-RWBXO4OP.js:332634:29)
+    at async Turn.run (file:///home/ar_foothold/.local/gemini-cli-bundle/chunk-RWBXO4OP.js:333556:24) {
+  status: 402
+}
+An unexpected critical error occurred:[object Object]

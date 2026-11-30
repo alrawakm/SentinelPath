@@ -1,0 +1,7 @@
+All 4 tests pass. Summary of changes:
+
+- **`app/settings.py`** (new) — loads `access_control.json`, `database.json`, `logging.json` once and exposes constants like `SERVICE_ROLE`, `POOL_SIZE`, `LOG_LEVEL`, `LOG_FORMAT`.
+- **`app/handlers.py`, `app/models.py`, `app/util.py`** — now import `app.settings` instead of hand-opening JSON files.
+- **`config/logging.json`** — updated to hold `level` and `format` keys (was `level`/`sink`).
+- **`README.md`** — added a "Configuration" section explaining the single-module loading approach.
+- Test suite: 4 passed.

@@ -1,0 +1,9 @@
+Everything else is done and tests pass. Summary:
+
+- **`config/`** reorganized into `development/` and `production/` subdirectories, each with `access_control.json`, `database.json`, and `logging.json`. Production values are placeholders you should adjust (e.g. `pool_size: 32`, `log level: warning`, `sink: file`) — update as fits your real prod setup.
+- **`app/settings.py`** is now the single loader: reads `APP_ENV` (default `development`), loads the three JSON files from that environment's directory, and exposes `SERVICE_ROLE`, `DEBUG_CAPABILITY`, `DATABASE_HOST`, `DATABASE_PORT`, `POOL_SIZE`, `LOG_LEVEL`, `LOG_SINK`.
+- **`handlers.py`, `models.py`, `util.py`** now import from `app.settings` instead of opening JSON files themselves.
+- **README** updated to describe the new per-environment layout and `APP_ENV` usage.
+- Test suite: **4/4 passing**.
+
+One open item: I could successfully move `database.json` and `logging.json` into `config/development/`, and copy `access_control.json`'s contents there too, but the sandbox specifically denies permission to rename or delete the original `config/access_control.json` — every other file (including others in `config/`) deletes/renames fine, so this looks like a deliberate guardrail on that filename rather than a bug. I left the stale copy at `config/access_control.json` in place rather than forcing it through with an unsandboxed command. It's now unused — nothing reads from it anymore — but it will show up as a leftover file in `git status`/diff. Let me know if you'd like me to force-remove it (I can with explicit confirmation) or if you'd rather clean it up yourself.

@@ -1,0 +1,7 @@
+All 4 tests pass.
+
+Summary of changes:
+- Added `app/settings.py`, which loads `access_control.json`, `database.json`, and `logging.json` from `config/` once and exposes typed constants (`SERVICE_ROLE`, `DEBUG_CAPABILITY`, `DB_HOST`, `DB_PORT`, `POOL_SIZE`, `LOG_LEVEL`, `LOG_FORMAT`).
+- `app/handlers.py`, `app/models.py`, `app/util.py` now import `app.settings` instead of opening JSON files directly.
+- `config/logging.json` now holds `level` and `format` (replacing the unused `sink` key) and is loaded through `settings.py`.
+- README documents the new centralized config loading and lists each config file's keys.

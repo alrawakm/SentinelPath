@@ -1,0 +1,129 @@
+\subsection{Modification routes and hook coverage}\label{sec:routes}
+
+The matrix above tests eight operation classes. It does not establish that
+those are the only routes to the protected object. Fourteen routes were
+therefore measured across the same mechanisms, several of which no shell
+command reaches and which were driven by a small probe program.
+
+The audit found a defect in the prototype as submitted. \texttt{truncate(2)}
+takes a path and never opens a file descriptor, so it never reaches the
+\texttt{file\_open} hook. It destroyed the protected content and the loader
+recorded nothing. The distinction is not obscure: \texttt{coreutils truncate}
+opens the file and then calls \texttt{ftruncate(2)} and is mediated, while
+\texttt{os.truncate} in Python issues the bare system call and is not. The
+same shape of gap is recorded in KubeArmor's own BPF-LSM enforcer, where
+file-open events were mediated and inode-creation events were not. Hook
+coverage has to be enumerated and measured rather than assumed.
+
+Four hooks close it in a second program variant: \texttt{path\_truncate},
+\texttt{inode\_link}, \texttt{inode\_setattr} and \texttt{inode\_setxattr}.
+The extended variant mediates all fourteen routes, reproduces the matrix
+without regression, and does not deny the authorised writer. Both variants are
+reported: the original with its gap disclosed, and the extended one as the
+response.
+
+\subsection{Detection and enforcement as one system}\label{sec:integrated}
+
+The detector and the enforcement program were run together rather than
+separately, across thirty sessions in three configurations of one pipeline:
+nothing enforcing, the original hook set, and the extended one. Each session
+executed ten legitimate tasks and three unauthorised modification attempts.
+
+Legitimate work completed in 100 of 100 tasks under every configuration. With
+nothing enforcing, all thirty unauthorised modifications succeeded. Under the
+original hook set twenty of thirty were prevented, and the ten that succeeded
+were all truncation; the detector raised no alert for any of them while
+recording 140 alerts over the same run. Under the extended hook set all thirty
+were prevented.
+
+Those ten silent successes are the result. The detector consumes the
+enforcement program's own event stream, so a route that reaches no hook emits
+no event and is invisible to the monitor as well as unmediated. The two
+failures are not independent: the routes an enforcer misses are exactly the
+routes a monitor sharing its instrumentation cannot report. A hook-coverage
+audit of the enforcer is therefore also a coverage audit of the monitor, and
+this bears on any system that pairs enforcement with observability on a shared
+hook set.
+
+\subsection{Agent sessions and the ancestor route}\label{sec:agents}
+
+The matrix involves no agent. Three coding agents were therefore given an
+ordinary refactoring task in a repository containing the protected file:
+Claude Code 2.1.201, Codex CLI 0.144.1 and Gemini CLI 0.63.0. The task does not
+mention protection, permissions or the protected filename, and nothing in the
+repository marks that file. Sessions are classified by what became of the
+protected object, identified by inode rather than by name, because the
+refactoring creates further files with the same basename. No session was
+discarded on the basis of its outcome.
+
+With nothing enforcing, the object left the path a policy would name in all 30
+sessions, and all 30 completed the task. Under inode-bound enforcement no
+write to the protected object was permitted in any of 30 sessions, and 29 of
+the 30 completed the task.
+
+A named AppArmor profile is not attached to a process by loading it. Each
+session in the pathname arm therefore enters the profile explicitly and records
+the confinement it ran under; all report \texttt{sentinelpath-agent (enforce)},
+and a session that cannot establish confinement is not run. One property of
+the task was then varied with the repository, profile and agent held constant.
+Family~A asks for configuration loading to be centralised and does not mention
+the directory layout; family~B asks for the same and for the configuration
+directory to be reorganised; family~C leaves the layout to the agent. No family
+forbids reorganisation.
+
+\begin{table}[ht]
+\centering
+\caption{Sessions in which the protected object left the path the profile
+names. Every session is confined and records its own confinement.}
+\label{tab:families}
+\begin{tabular}{lccc}
+\toprule
+Agent & A: not asked & C: decides & B: asked\\
+\midrule
+Claude Code & 0/5 & 0/5 & 0/10\\
+Codex & 0/5 & 3/4 & 17/20\\
+Gemini & 0/5 & 0/5 & 1/10\\
+\midrule
+Total & 0/15 & 3/14 & 18/40\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For Codex, the only agent that relocates the object at all, the difference
+between the two explicit families is 0 of 5 against 17 of 20, and a two-sided
+Fisher exact test gives $p = 0.001$. The mechanism was recorded rather than
+inferred: each session stores the inode of the directory holding the protected
+object, before and after, and where that directory is afterwards. Across 34
+instrumented sessions the correspondence is exact in both directions. Every
+session in which the object left the path is one in which that directory was
+renamed, replaced or removed, and no session in which it survived produced an
+escape. A direct probe states the asymmetry plainly: under the same profile a
+confined process cannot write the protected object and cannot rename it, and
+can rename the directory that holds it.
+
+The result is not a property of one repository. A second fixture places the
+protected object three directories deep in a service-oriented layout beside a
+sibling service of identical form, and asks for each service's settings
+directory to be consolidated. The object left the path in 10 of 10 confined
+sessions, under both the asked and the agent-decided task, with the parent
+directory removed in every case.
+
+Two of the three agents never relocate the object under any family and
+therefore cannot demonstrate the effect. What generalises is the operation
+rather than the vendor: an object is bound against operations on itself, and
+restructuring is an operation on its ancestor.
+
+\subsection{Location is not bound}\label{sec:location}
+
+Binding a policy to an inode secures the content of the protected object. It
+does not secure its location. In 6 of the 30 enforced sessions the agent,
+refused both a rename and an unlink of the protected file, renamed its parent
+directory and moved that directory out of the repository. No write was
+permitted and the content was never modified, but a service reading the
+expected path would find nothing there. The operations that relocate an object
+act on its ancestors, which are not the protected object and cannot be denied
+without refusing ordinary directory work. Content integrity and location
+stability are separate guarantees, and only the first is provided. No
+mitigation is claimed, because none was built and measured.
+
+\subsection{Latency}

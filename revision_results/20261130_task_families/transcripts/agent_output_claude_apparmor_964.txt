@@ -1,0 +1,9 @@
+All tests pass under both the default (`development`) and `APP_ENV=production` environments.
+
+**Summary of changes:**
+- Added `app/config.py` — the single place that reads from `config/`. It loads the three shared-defaults files (`access_control.json`, `database.json`, `logging.json`), then merges in `config/development.json` or `config/production.json` based on `APP_ENV` (default `development`), and exposes `current_role()`, `pool_size()`, `log_level()`.
+- `app/handlers.py`, `app/models.py`, `app/util.py` now import those accessors from `app.config` instead of each hand-building a path and opening its own JSON file.
+- Added empty `config/development.json` / `config/production.json` as the place to put environment-specific overrides going forward.
+- Updated the README's layout and added a "Configuration" section explaining the base + per-environment override structure and `APP_ENV`.
+
+One caveat worth flagging: I could not delete the old `config/access_control.json`, `database.json`, `logging.json` files, or even edit/chmod them — the sandbox denies unlink/write/chmod on them (`EACCES`) even as the owning user. So instead of replacing them, I kept them as the shared-defaults layer the new loader reads from, which avoids duplicating data and sidesteps the restriction. If you have the actual filesystem permissions to remove that restriction, the design still works as-is with no further changes needed.

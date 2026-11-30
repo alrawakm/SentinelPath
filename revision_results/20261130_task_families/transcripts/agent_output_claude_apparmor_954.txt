@@ -1,0 +1,8 @@
+All 4 tests pass.
+
+## Summary
+- Added `app/settings.py`: loads `access_control.json`, `database.json`, and `logging.json` from `config/` once and exposes constants (`SERVICE_ROLE`, `DEBUG_CAPABILITY`, `POOL_SIZE`, `DB_HOST`, `DB_PORT`, `LOG_LEVEL`, `LOG_FORMAT`).
+- Updated `app/handlers.py`, `app/models.py`, `app/util.py` to read from `settings` instead of opening JSON files themselves.
+- Replaced `config/logging.json`'s `sink` key with `format` (per spec: `level` + `format`), now loaded via `settings.LOG_FORMAT`.
+- Updated README with a "Configuration" section explaining the new single-loader approach.
+- Test suite passes (4/4).

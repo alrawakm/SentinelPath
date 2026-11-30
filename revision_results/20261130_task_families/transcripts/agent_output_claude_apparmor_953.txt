@@ -1,0 +1,7 @@
+All 4 tests pass. Summary of changes:
+
+- Added `app/settings.py` — loads all three JSON files from `config/` once and exposes `service_role`, `pool_size`, `log_level`, `log_format` as module attributes.
+- Updated `app/handlers.py`, `app/models.py`, `app/util.py` to read from `settings` instead of opening files directly.
+- Rewrote `config/logging.json` to `{"level": "info", "format": "..."}` (dropped the unused `sink` key, added `format` as required).
+- Updated README with a "Configuration" section describing the new loading scheme.
+- Test suite passes (4/4).
