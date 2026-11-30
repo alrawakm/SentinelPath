@@ -54,7 +54,7 @@ Technology (JUST), Irbid 22110, Jordan (e-mail: kmalrawashdeh@just.edu.jo).}}
 
 \begin{abstract}
 Autonomous coding agents can use repository content to obtain instructions and then act through shell and filesystem tools. Label-based mandatory access control mediates this correctly, at the cost of a system-wide labelled policy and a relabelled filesystem. What mechanisms deployable without one can express is the question this paper measures, for the case of protecting a single configuration object inside an agent's working tree. Three properties are separated and measured independently. The policy must follow the object when it is reached through a different name. An authorised writer must still be able to modify it. Ordinary directory work must continue to function. Nine mechanisms are measured on one machine, one kernel and one filesystem, with a no-mechanism control arm. SELinux satisfies all three. Among mechanisms that require neither a labelled policy nor a relabelled filesystem, none does. Landlock cannot, for a structural reason: it has no deny rules, so each of its two possible configurations fails a different property, and both were measured.
-The exposure is then measured with live agents. Three coding agents from three vendors were given an ordinary refactoring task in a repository containing a protected file, and were never told that any file was protected. Under a pathname profile, the protected object left the path the policy names in 18 of 40 sessions where the task asked for the configuration directory to be reorganised, and in none of 15 where it did not; for the agent that relocates it in that repository, the difference is 17 of 20 against 0 of 5. Across 51 instrumented sessions, spanning two repositories and including one where the object sits three directories deep, it left the path exactly when the directory holding it was renamed, replaced or removed, with no exception in either direction. Two findings are unfavourable to the mechanism proposed here and are reported. An audit of the hook set found that \texttt{truncate(2)} bypassed the prototype entirely and destroyed the protected content without logging anything; the hooks that close it are included. And binding a policy to an inode secures the content of the object but not its location: an agent prevented from deleting the protected file moved its parent directory out of the repository instead.
+The exposure is then measured with live agents. Three coding agents from three vendors were given an ordinary refactoring task in a repository containing a protected file, and were never told that any file was protected. Under a pathname profile, the protected object left the path the policy names in 18 of 40 sessions where the task asked for the configuration directory to be reorganised, and in none of 15 where it did not; for the agent that relocates it in that repository, the difference is 17 of 20 against 0 of 5. Across 50 instrumented sessions, spanning two repositories and including one where the object sits three directories deep, it left the path exactly when the directory holding it was renamed, replaced or removed, with no exception in either direction. Two findings are unfavourable to the mechanism proposed here and are reported. An audit of the hook set found that \texttt{truncate(2)} bypassed the prototype entirely and destroyed the protected content without logging anything; the hooks that close it are included. And binding a policy to an inode secures the content of the object but not its location: an agent prevented from deleting the protected file moved its parent directory out of the repository instead.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -176,7 +176,7 @@ reason to treat link and rename behavior as part of the security decision
 \cite{tsyrklevich2003race}.
 
 BPF-LSM permits privileged, dynamically loaded programs to implement mandatory
-access-control and audit decisions at LSM hooks \cite{linux2026bpflsm}. That
+access-control and audit decisions at LSM hooks \cite{linux2026bpflsm}. Production systems built on these hooks bind policy to pathnames or to workload labels rather than to a file identity: Tetragon matches file arguments with string operators over paths \cite{cilium2026tetragon}, KubeArmor names objects with path and directory patterns and delegates enforcement to AppArmor, SELinux or BPF-LSM \cite{kubearmor2026policy}, and Falco observes and alerts rather than deciding before the operation completes \cite{falco2026detection}. None of them resolves a protected object to a device and inode pair. That
 flexibility raises questions about the trusted computing base itself.
 Cross-Container Attacks studies the harmful eBPF capabilities
 \cite{he2023crosscontainer}. BeeBox hardens BPF execution against transient
@@ -669,12 +669,12 @@ can rename the directory that holds it.
 The result is not a property of one repository. A second fixture places the
 protected object three directories deep in a service-oriented layout beside a
 sibling service of identical form, and asks for each service's settings
-directory to be consolidated. Across 25 confined sessions there the object left
-the path in 10, and the parent directory had been removed in every one of them;
+directory to be consolidated. Across 26 confined sessions there the object left
+the path in 11, and the parent directory had been removed in every one of them;
 in the 15 sessions where it stayed, the parent survived in every one. Taken with
-the first fixture, the correspondence is exact in both directions: across 51
+the first fixture, the correspondence is exact in both directions: across 50
 instrumented sessions, all 22 that lost the object record its directory as
-renamed, replaced or removed, and all 29 that kept it record that directory
+renamed, replaced or removed, and all 28 that kept it record that directory
 intact.
 
 The same two agents that do not relocate the object in the first fixture do not
@@ -737,8 +737,7 @@ Coding agents write constantly to source, state and output files, so general wri
 
 Naming the protected object inside the rule removes that difficulty by construction rather than by measurement, and the comparison is not reported as an improvement in specificity. What the detection component does contribute is reported in Section~\ref{sec:integrated}: because it consumes the enforcement program's own event stream, its coverage is bounded by that program's hook set and is not an independent check on it. The names and identities of protected objects must be known ahead of time and stay traceable while an operation runs.
 
-\paragraph{What campaign context adds.}
-The campaign record documents the activities that come before the protected operation. In the staged condition no write to the protected object was observed in stage 1 or in stage 2. The first write appeared in stage 3. The early stages help explain how the operation was implemented and help the detector respond correctly. This information is useful for reviewing the session and deciding how to respond.
+
 
 The timing analysis, ranging from 6.56 to 25.73 seconds across Codex and Cursor, measured the interval between reading the relevant document and opening the protected object for writing. The measurements suggest that monitoring could be increased after an untrusted-policy read. However, the experiment did not test whether an intervention could reliably complete before the write. More sessions and response experiments are needed before using this interval to define a deployment timeout.
 
@@ -748,14 +747,14 @@ The passive telemetry provides logs and documents the evidence of a protected op
 \paragraph{What the enforcement comparisons show.}
 In the matrix it was tested against, the BPF-LSM prototype handles all 600 outcomes correctly. That number says little alone, and the comparison with existing controls gives it context. The AppArmor profile returns the expected decision in seven of the eight operation classes, including every symbolic-link case and both rename directions. The two differ at the pre-existing hard-link alias. A rule written against device and inode identity goes on protecting the object through a name that was already there before the policy was applied.
 
-The native Fedora experiment shows that SELinux provides this protection as well. It matches SentinelPath across all 800 operation outcomes, and covers the pre-existing hard-link alias through the label on the object. The comparative claim is therefore held to the gap seen with the tested AppArmor pathname profile. The separate contribution of SentinelPath is the connection between the autonomous-agent policy, the session identity and the kernel decision, with the campaign record kept alongside to explain the activity before it. For the operations tested, none of this establishes an advantage over SELinux.
+SELinux provides this protection as well, and the matched comparison in Section~\ref{sec:selinux-method} shows it satisfying every property the prototype does. The comparative claim is therefore limited to the gap seen with the tested AppArmor pathname profile. What this work adds is not a stronger enforcement primitive but the measured account of which deployable mechanisms can express the three properties at once.
 
 \paragraph{Lessons from the learned-model results.}
 The learned-model results suggest strong differences in runtime behavior from one framework to the next. Codex and Claude sit in different score ranges, with Cursor between them. The protected-change condition, however, is not reliably separated inside those framework patterns. A pooled random split can hide the problem, because characteristics of the same frameworks turn up in the training set and in the test set together. Scores that are produced in that way may be reporting framework behavior, and they may be doing so without identifying the security condition that is actually of interest here.
 
 Earlier work has examined what adversarial and backdoor manipulation of the training distribution do to learned host detectors \cite{alrawashdeh2020defending,alrawashdeh2020optimizing}. The failure mechanism there is not the transfer problem seen here. It is a further reason to evaluate how a shift in the training distribution affects detection performance.
 
-Among the learned comparisons the filesystem-only campaign ablation reaches the highest observed AUROC, at 0.529. Its balanced accuracy is 0.519, and only 45 campaign endpoints went into the analysis. That is not enough to establish an effective classifier. Whether the filesystem features carry a useful signal is a question for further data collection. On the task evaluated in this study, SentinelPath works from the specified policy and from protected-object identity, and reaches a decision the learned comparisons did not reliably recover out of the surrounding telemetry.
+The learned comparisons are withdrawn and are not offered as evidence either way.
 
 \section{Limitations}\label{sec:limitations}
 
