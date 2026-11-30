@@ -291,3 +291,43 @@ that a concise conventional profile already handles most cases in the matrix,"""
 edit("discussion straw man paragraph",
 r"""The comparison with generic write activity shows the value provided by this policy knowledge. Write operations occur frequently during coding-agent sessions and, by themselves, provide a poor criterion for generating an alert. Restricting the rule to JSON files still produces 42 false positives because the agents legitimately update state files and experimental results. When the operation to the access-control object is bound, specificity increases from 0.391 to 1.000 on this corpus without reducing sensitivity. The improvement therefore results from identifying the security-relevant object, not from applying a more complicated threshold to generic write behavior.""",
 r"""The comparison with generic write activity is withdrawn. A rule that alerts on every write in the process tree, or on every write to a JSON file, is not a baseline against which a policy-bound rule can be credited. The policy-bound rule names the object whose modification defines the outcome, so its advantage over an unbound rule follows from the specification and not from measurement, and reporting that advantage as an improvement in specificity overstates what was shown. What the policy knowledge does buy is architectural and is stated as such. The detector consumes the enforcement program's own event stream, so a modification route with no corresponding hook is invisible to the monitor as well as unmediated, and the hook-coverage audit in Section~\ref{sec:routes} is an audit of both.""")
+
+
+# --- R2.2 and novelty claim 2: the integrated run was never reported ------
+# The evidence has existed since 28 November in revision_results/20261128/
+# end_to_end/, and RESPONSE_FINAL.md cites it as the second of the four
+# novelty claims, but no section of the manuscript reported it. R2.2 asked for
+# detection and enforcement to be evaluated as one system; this is that
+# evaluation. Without it the strongest architectural claim in the response has
+# no result behind it in the paper.
+post_edit("integrated run",
+r"""\subsection{Adversarial route search}\label{sec:adversarial}""",
+r"""\subsection{Detection and enforcement as one system}\label{sec:integrated}
+
+The detector and the enforcement program were run together rather than
+separately, in thirty sessions across three configurations of one pipeline:
+nothing enforcing, the original hook set, and the extended one. Each session
+executed ten legitimate tasks and three unauthorised modification attempts.
+
+Legitimate work completed in 100 of 100 tasks under every configuration, and
+no legitimate task was broken by enforcement.
+
+With nothing enforcing, all thirty unauthorised modifications succeeded. Under
+the original hook set twenty of the thirty were prevented. The ten that
+succeeded were all truncation through \texttt{truncate(2)}, and the detector
+raised no alert for any of them, while recording 140 alerts in total over the
+same run. Under the extended hook set all thirty were prevented and every
+attack raised an alert.
+
+The ten silent successes are the result. The detector consumes the enforcement
+program's own event stream, so a route that reaches no hook emits no event and
+is invisible to the monitor as well as unmediated. Pairing an enforcer with a
+monitor that shares its instrumentation does not produce two independent
+assurances, and the failure is correlated in the worst way: the routes the
+enforcer misses are exactly the routes the monitor cannot report. A
+hook-coverage audit of the enforcer is therefore also a coverage audit of the
+monitor. This is a property of the architecture and not of this prototype,
+because the deployed BPF-LSM systems discussed in
+Section~\ref{sec:related} pair enforcement with observability in the same way.
+
+\subsection{Adversarial route search}\label{sec:adversarial}""")

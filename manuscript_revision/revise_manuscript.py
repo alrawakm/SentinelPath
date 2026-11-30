@@ -143,14 +143,15 @@ they describe no sampling process. The generic any-write and any-JSON-write
 comparisons are withdrawn; a rule that alerts on every write in the process
 tree is not a baseline against which a policy-bound rule can be credited.
 
-What the detection component does contribute is visible in
-Section~\ref{sec:routes}. Detection and enforcement are not independent
-layers here, because both are driven from the same hook set: a route that
-evades the hook is neither mediated nor recorded. \texttt{truncate(2)} is the
-worked case. It destroyed the protected content and the loader logged nothing,
-so the audit that closed the enforcement gap closed the observability gap with
-it. The detector's coverage is bounded by the enforcement program's hook set
-and is not an independent check on it.""")
+What the detection component does contribute is reported in
+Section~\ref{sec:integrated}, where the detector and the enforcement program
+are run as one system. Detection and enforcement are not independent layers
+here, because both are driven from the same hook set: a route that evades the
+hook is neither mediated nor recorded. In that run \texttt{truncate(2)}
+destroyed the protected content in all ten sessions under the original hook
+set and raised no alert in any of them, while the detector recorded 140 alerts
+over the same run. The detector's coverage is bounded by the enforcement
+program's hook set and is not an independent check on it.""")
 
 
 try:
