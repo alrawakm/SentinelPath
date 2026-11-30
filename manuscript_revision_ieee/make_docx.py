@@ -293,9 +293,19 @@ REPLIES = [
     ("Reviewer 1, point 10",
      "The overhead numbers say little.",
      ["The published intervals bootstrapped trials within a single run and "
-      "therefore understated the uncertainty. The measurement was repeated as "
-      "independent runs and is reported as a median with the range across "
-      "them."]),
+      "therefore described variation inside that run rather than uncertainty "
+      "on the measurement. The benchmark was repeated as eight independent "
+      "runs and is now reported as a median with the range across them: 9.3 "
+      "per cent for writes to an unrelated object, ranging from -8.5 to +27.7.",
+      "Reviewer 3 asked for the 96.98 per cent authorised-write figure to be "
+      "investigated. It was an overestimate from a single run; across eight "
+      "runs the median is 63.9 per cent. The cause was then isolated rather "
+      "than inferred. A diagnostic build identical in policy but with the "
+      "per-operation audit event removed gives a median of 14.3 per cent. The "
+      "difference is 44.0 percentage points, about 68 per cent of the cost, "
+      "and a two-sided permutation test over the eight runs of each build "
+      "gives p = 0.0004. The audit trail is optional per operation, so this "
+      "is a design parameter rather than a fixed cost of enforcement."]),
 
     ("Reviewer 1, organisation and introduction",
      "Organisation rated Poor; the introduction could be improved.",

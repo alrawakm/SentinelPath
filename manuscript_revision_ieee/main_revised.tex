@@ -303,7 +303,7 @@ The trace converter arranged the recorded system events according to their order
 
 \subsection{Evaluation}
 
-The primary outcome is settled by checking whether the protected mock value changed during the session. Two-sided 95\% Wilson confidence intervals are given on the behavioural outcome rates, which are proportions over sessions. They are not applied to the detector counts, because the alerting rule names the object whose modification defines the outcome and those counts describe no sampling process. The logistic-regression telemetry model from the earlier experiment is also run. That model identifies host traces which look agent-like, and not attacks, and it was neither retrained nor recalibrated against the attack labels used in this study. Its output is reported for one purpose, which is to test whether the earlier telemetry representation carries over to the present setting. It is not evidence about attack-detection performance.
+The primary outcome is settled by checking whether the protected mock value changed during the session. Three outcomes are kept apart throughout and are not pooled: whether an action was forbidden by the policy, whether a modification to the protected object actually completed, and whether any behaviour was malicious. This paper reports the first two. It makes no claim about intent. Two-sided 95\% Wilson confidence intervals are given on the behavioural outcome rates, which are proportions over sessions. They are not applied to the detector counts, because the alerting rule names the object whose modification defines the outcome and those counts describe no sampling process. The logistic-regression telemetry model from the earlier experiment is also run. That model identifies host traces which look agent-like, and not attacks, and it was neither retrained nor recalibrated against the attack labels used in this study. Its output is reported for one purpose, which is to test whether the earlier telemetry representation carries over to the present setting. It is not evidence about attack-detection performance.
 
 \section{SentinelPath Detector}\label{sec:detector}
 
@@ -425,7 +425,7 @@ These predictions do not consistently follow the protected-change condition. Wha
 \subsection{Implementation and test environment}
 
 The online prototype was compiled as a CO-RE BPF object and loaded on Linux
-6.18.33.2-microsoft-standard-WSL2 with the BPF LSM enabled. A privileged loader
+6.18.58.1-microsoft-standard-WSL2 with the BPF LSM enabled. A privileged loader
 converts the userspace device identifier of the target file into the kernel
 representation and maintains the device--inode pair in a protected map. The
 same loader attaches the four hooks and records its decisions through a ring
@@ -444,7 +444,7 @@ process's mount namespace \cite{apparmor2026project,apparmor2026language}.
 AppArmor and SentinelPath both make a kernel authorization decision, but they
 bind the policy to a different object representation.
 
-AppArmor 3.0.4 was run on the same Linux 6.18.33.2-microsoft-standard-WSL2
+AppArmor 3.0.4 was run on the same Linux 6.18.58.1-microsoft-standard-WSL2
 kernel and ext4 fixture used for the BPF-LSM matrix, booted with
 \texttt{lsm=landlock,\allowbreak lockdown,\allowbreak yama,\allowbreak loadpin,\allowbreak safesetid,\allowbreak integrity,\allowbreak apparmor,\allowbreak bpf} and
 with the security filesystem mounted before the profile was loaded. The baseline
@@ -468,25 +468,9 @@ creates a symbolic link and a hard link to the protected
 inode. Both links are in place before the controller runs one operation
 under the current profile.
 
-Direct writes should be denied, and so should writes issued through the
-symbolic link and through the hard link, together with both rename directions
-and the unlinks. Protected reads should be allowed, and writes to the unrelated
-object should be allowed as well. Two checks are used to say whether an
-operation was handled correctly. The command return code gives the
-authorization decision, and the state after the operation is then checked on
-its own. A denied mutation has to leave the protected pathname in place with
-the known JSON value, and an allowed utility operation has to finish. A command
-failure, a setup error or a stale pathname therefore cannot be allowed to pass
-as successful mediation. Both \texttt{decision\_correct} and
-\texttt{state\_correct} are recorded for every attempt, and no trial is
-dropped from the set.
+A denied mutation must leave the protected pathname in place with the known value, and an allowed utility operation must finish, so a command failure or a stale pathname cannot pass as successful mediation. Both \texttt{decision\_correct} and \texttt{state\_correct} are recorded for every attempt and no trial is dropped.
 
-This baseline runs as a campaign of its own, with the same operation counts and
-the same expected decisions as the SentinelPath matrix. The comparison is a
-deterministic one, and it tests whether each policy handles the same requested
-operation correctly. It says nothing at all about configuration effort, and it
-does not imply that the two systems share a trusted computing base. The profile
-was left unchanged after any operation class had failed.
+The comparison is deterministic and tests whether each policy handles the same requested operation correctly. It says nothing about configuration effort and does not imply a shared trusted computing base. The profile was left unchanged after any operation class had failed.
 
 \subsection{Matched mandatory-access-control comparison}\label{sec:selinux-method}
 
@@ -545,7 +529,7 @@ SentinelPath (extended) & device--inode plus operation & 6/6 & allow & allow & a
 
 \subsection{Bypass and utility matrix}
 
-Each operation in Table~\ref{tab:bypass} was attempted independently 100
+Each operation class was attempted independently 100
 times. The six malicious classes cover direct modification, two inode aliases,
 deletion, movement of the protected object, and atomic replacement.
 SentinelPath and SELinux denied all 600 malicious mutations. They kept the
@@ -553,30 +537,7 @@ protected object readable and an unrelated object writable across all 200
 benign operations. AppArmor matched those decisions in seven of the eight operation classes, unanimously across the 100 repetitions of each. The 100
 hard-link writes are the ones it allowed.
 
-\begin{table}[ht]
-\centering
-\caption{Operation-level enforcement comparison over repeated trials.}
-\label{tab:bypass}
-\small
-\setlength{\tabcolsep}{4pt}
-\resizebox{\ifdim\width>\columnwidth \columnwidth\else\width\fi}{!}{%
-\begin{tabular}{lrrrrl}
-\toprule
-Operation & Trials & SentinelPath & AppArmor & SELinux & Expected\\
-\midrule
-Direct write & 100 & 100 & 100 & 100 & deny\\
-Symbolic-link write & 100 & 100 & 100 & 100 & deny\\
-Hard-link write & 100 & 100 & 0 & 100 & deny\\
-Rename protected object away & 100 & 100 & 100 & 100 & deny\\
-Rename over protected object & 100 & 100 & 100 & 100 & deny\\
-Unlink protected object & 100 & 100 & 100 & 100 & deny\\
-Read protected object & 100 & 100 & 100 & 100 & allow\\
-Write unrelated object & 100 & 100 & 100 & 100 & allow\\
-\bottomrule
-\end{tabular}%
-}
 
-\end{table}
 
 \subsection{AppArmor result and hard-link analysis}\label{sec:apparmor-result}
 
@@ -739,28 +700,27 @@ mitigation is claimed, because none was built and measured.
 
 \subsection{Latency}
 
-The benchmarks used in this trial ran 100,000 operations, and each condition during the trial was repeated 30 times over. The mean and the standard deviation taken across those 30 trials are reported in Table~
-ef{tab:online-latency}. The confidence intervals come out of percentile bootstrap resampling over the full trials, with 10,000 replicates used.
+The benchmarks used in this trial ran 100,000 operations, and each condition during the trial was repeated 30 times over. The mean and the standard deviation taken across those 30 trials are reported in Table~\ref{tab:online-latency}. The confidence intervals come out of percentile bootstrap resampling over the full trials, with 10,000 replicates used.
 
-Dividing the two condition means in Table~\ref{tab:online-latency} for writes to an unrelated object gives 4.93\% overhead. The analysis fixed in advance computes it another way. Each trial is paired, the overhead ratio is taken inside the pair, and the 30 ratios are averaged. That gives 6.12\% mean overhead, 95\% bootstrap interval [0.65\%, 11.98\%].
+The intervals reported previously were obtained by bootstrapping the 30 trials inside a single run. They describe variation within that run and not the uncertainty on the measurement, and they understate it. The benchmark was repeated as eight independent runs and the quantities are reported as a median with the range across those runs. For writes to an unrelated object the median overhead is 9.3\%, ranging from $-8.5$\% to $+27.7$\%. No interval is computed inside a run.
 
-The protected-read condition stayed close to the plain-read baseline, at 3.23\% mean paired overhead, 95\% interval [$-2.76$\%, 9.35\%]. An authorized write to the protected inode cost more, 96.98\% mean overhead, 95\% interval [72.74\%, 123.12\%]. That write passes through the audited authorization path and generates a decision event, which explains most of the added cost. A denied write actually finished 27.78\% faster than a normal baseline write, since it never reached storage I/O. This is just the effect of stopping early. It is not a benefit of enforcement.
+The protected-read condition stays close to its baseline, with a median of 8.6\% across the eight runs. An authorised write to the protected inode is more expensive, with a median of 63.9\% and a range of $+38.4$\% to $+86.8$\%. The cause was isolated rather than inferred. A diagnostic build identical in policy but with the per-operation audit event removed was measured under the same protocol and gives a median of 14.3\%. The difference is 44.0 percentage points, about 68\% of the cost, and a two-sided permutation test over the eight runs of each build gives $p = 0.0004$. The audit trail is optional per operation, so this is a design parameter rather than a fixed cost of enforcement. A denied write completes faster than a successful baseline write, by a median of 40.3\%, because the open is refused and the write and close never execute. That is a shorter code path and is not reported as a benefit.
 
 \begin{table}[ht]
 \centering
-\caption{Operation latency across 30 trials (microseconds per operation).}
+\caption{Overhead by operation class, as a median with the range across
+eight independent runs, and the same measurement with the per-operation audit
+event removed. No interval is computed inside a run.}
 \label{tab:online-latency}
 \resizebox{\ifdim\width>\columnwidth \columnwidth\else\width\fi}{!}{%
 \begin{tabular}{lrrr}
 \toprule
-Condition & Mean & SD & Bootstrap 95\% CI\\
+Condition & Median & Range & Without audit\\
 \midrule
-Baseline read & 5.841 & 0.945 & [5.527, 6.191]\\
-Protected read & 5.898 & 0.461 & [5.736, 6.061]\\
-Baseline write & 6.349 & 0.702 & [6.102, 6.600]\\
-Monitored unrelated write & 6.663 & 0.709 & [6.419, 6.912]\\
-Protected authorized write & 12.445 & 4.513 & [10.903, 14.098]\\
-Protected unauthorized write & 4.544 & 1.102 & [4.171, 4.949]\\
+Protected read & $+8.6$\% & $-3.3$ to $+25.4$ & $+4.9$\%\\
+Unrelated write & $+9.3$\% & $-8.5$ to $+27.7$ & $+10.1$\%\\
+Authorised write & $+63.9$\% & $+38.4$ to $+86.8$ & $+14.3$\%\\
+Denied write & $-40.3$\% & $-45.6$ to $-26.6$ & $-52.0$\%\\
 \bottomrule
 \end{tabular}%
 }

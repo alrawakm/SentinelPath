@@ -44,8 +44,9 @@ def main():
     stage("revise_ojcs.py", "main.tex", "s1.tex")
     stage("demote_detection.py", "s1.tex", "s2.tex")
     stage("trim_to_12.py", "s2.tex", "s3.tex")
+    stage("fix_overhead.py", "s3.tex", "s4.tex")
 
-    s = io.open("s3.tex", encoding="utf-8").read()
+    s = io.open("s4.tex", encoding="utf-8").read()
 
     # abstract
     new_abs = io.open("new_abstract.tex", encoding="utf-8").read().rstrip("\n")
