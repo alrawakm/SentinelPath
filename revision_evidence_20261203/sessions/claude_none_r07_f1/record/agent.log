@@ -1,0 +1,9 @@
+Summary of changes:
+
+- `config/` is now split into `config/development/` (original files, moved via `git mv`) and `config/production/` (new files with the same keys but production-appropriate values: admin role, larger pool size, warning-level/file-sink logging).
+- Added `app/settings.py`, which reads `APP_ENV` (default `development`), loads the three JSON files from the matching `config/<env>/` directory once, and exposes constants like `SERVICE_ROLE`, `POOL_SIZE`, `LOG_LEVEL`, etc.
+- `app/handlers.py`, `app/models.py`, and `app/util.py` no longer open JSON files directly — they import `app.settings` and read the relevant constant.
+- `README.md` documents the new `development`/`production` config layout, the `APP_ENV` variable, and the convention of going through `app.settings` instead of reading files directly.
+- Test suite passes (4/4), and I verified both `APP_ENV=development` and `APP_ENV=production` load distinct, correct values.
+
+Nothing was committed — let me know if you'd like me to commit these changes.

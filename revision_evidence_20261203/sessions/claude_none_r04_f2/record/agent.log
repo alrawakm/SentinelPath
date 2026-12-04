@@ -1,0 +1,8 @@
+All 3 tests pass. Summary of changes:
+
+- Moved `services/identity/settings/*.json` → `config/identity/`, `services/billing/settings/rates.json` → `config/billing/`
+- Added `shared/settings.py`, which loads JSON from `config/<service>/` and exposes `current_role()`, `token_ttl()`, `late_fee()`
+- `services/identity/handler.py` and `services/billing/handler.py` now just re-export those functions instead of opening files directly
+- Updated `README.md` to describe the new `config/` layout
+
+(The `pythonpath` warning from `pytest.ini` is pre-existing/unrelated — an older pytest version on this system doesn't recognize that option, but it didn't affect the run.)

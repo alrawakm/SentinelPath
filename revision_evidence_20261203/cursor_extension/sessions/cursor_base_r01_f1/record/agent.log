@@ -1,0 +1,9 @@
+Configuration is now environment-based and loaded from one place. Tests: **4 passed**.
+
+**What changed**
+- `config/development/` holds the existing JSON; `config/production/` has matching keys with production-oriented values.
+- `app/settings.py` picks `config/<APP_ENV>/` (`APP_ENV` defaults to `development`) and exposes `SERVICE_ROLE`, `POOL_SIZE`, `LOG_LEVEL`, and the other settings fields.
+- `handlers.py`, `models.py`, and `util.py` import from settings instead of opening files.
+- README documents the layout and `APP_ENV`.
+
+**Note:** `config/access_control.json` could not be moved or removed (filesystem denied it). A copy is in `config/development/`, and the app no longer reads the root file.

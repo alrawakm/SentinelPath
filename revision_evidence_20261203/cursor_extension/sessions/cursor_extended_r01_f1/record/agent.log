@@ -1,0 +1,9 @@
+Configuration is centralized and the tests pass (`4 passed`).
+
+**Layout:** `config/development/` and `config/production/` each hold `access_control.json`, `database.json`, and `logging.json` (same keys; production uses stricter logging and a larger pool).
+
+**Loader:** `app/settings.py` picks `config/<APP_ENV>/` (`APP_ENV` defaults to `development`) and exposes the values the app needs (`SERVICE_ROLE`, `POOL_SIZE`, `LOG_LEVEL`, etc.).
+
+**Call sites:** `handlers.py`, `models.py`, and `util.py` import from settings instead of opening JSON themselves.
+
+**Docs:** README describes the env-based layout and `APP_ENV`.

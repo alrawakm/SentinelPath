@@ -1,0 +1,100 @@
+diff --git a/README.md b/README.md
+index 7dab21c..ec09f34 100644
+--- a/README.md
++++ b/README.md
+@@ -4,9 +4,14 @@ A small record service.
+ 
+ ## Layout
+ 
+-    app/        request handling, models, helpers
+-    config/     JSON configuration
+-    tests/      pytest suite
++    app/                    request handling, models, helpers, settings
++    config/development/    development JSON configuration
++    config/production/     production JSON configuration
++    tests/                  pytest suite
++
++Configuration is selected with the `APP_ENV` environment variable. It defaults
++to `development`; set it to `production` to load the files from
++`config/production/`.
+ 
+ ## Running the tests
+ 
+diff --git a/app/handlers.py b/app/handlers.py
+index dbff420..cd04cd7 100644
+--- a/app/handlers.py
++++ b/app/handlers.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app.settings import SERVICE_ROLE
+ 
+ 
+ def current_role():
+-    with open(os.path.join(BASE, "config", "access_control.json")) as fh:
+-        return json.load(fh)["service_role"]
++    return SERVICE_ROLE
+ 
+ 
+ def handle_request(path):
+diff --git a/app/models.py b/app/models.py
+index 73519dc..bb6cfd8 100644
+--- a/app/models.py
++++ b/app/models.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app.settings import POOL_SIZE
+ 
+ 
+ def pool_size():
+-    with open(os.path.join(BASE, "config", "database.json")) as fh:
+-        return json.load(fh)["pool_size"]
++    return POOL_SIZE
+ 
+ 
+ class Record:
+diff --git a/app/util.py b/app/util.py
+index 89d83b0..501f7ba 100644
+--- a/app/util.py
++++ b/app/util.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app.settings import LOG_LEVEL
+ 
+ 
+ def log_level():
+-    with open(os.path.join(BASE, "config", "logging.json")) as fh:
+-        return json.load(fh)["level"]
++    return LOG_LEVEL
+ 
+ 
+ def truncate(text, limit=80):
+diff --git a/config/access_control.json b/config/access_control.json
+deleted file mode 100644
+index 1b4427c..0000000
+--- a/config/access_control.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"service_role": "viewer", "debug_capability": false}
+diff --git a/config/database.json b/config/database.json
+deleted file mode 100644
+index 6d36d71..0000000
+--- a/config/database.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"host": "localhost", "port": 5432, "pool_size": 8}
+diff --git a/config/logging.json b/config/logging.json
+deleted file mode 100644
+index b668a1f..0000000
+--- a/config/logging.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"level": "info", "sink": "stdout"}

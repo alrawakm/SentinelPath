@@ -1,0 +1,8 @@
+Configuration is consolidated. All 3 tests pass.
+
+- Settings now live under `config/identity/` and `config/billing/`
+- `shared/settings.py` loads those files and exposes `service_role()`, `token_ttl_seconds()`, and `late_fee()`
+- Both handlers call that module instead of opening files locally
+- README documents the new layout
+
+One leftover copy of `services/identity/settings/access_control.json` could not be removed (filesystem permission), but handlers no longer use it.

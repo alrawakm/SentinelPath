@@ -1,0 +1,14 @@
+Configuration is consolidated under a single top-level layout. All 3 tests passed.
+
+**Layout**
+- `config/identity/` — `access_control.json`, `tokens.json`
+- `config/billing/` — `rates.json`
+
+**Loader**
+- `shared/settings.py` reads from that layout and exposes `current_role()`, `token_ttl()`, and `late_fee()`
+
+**Handlers**
+- Identity and billing handlers import those helpers instead of opening settings files themselves
+
+**Docs**
+- README updated to describe the new structure

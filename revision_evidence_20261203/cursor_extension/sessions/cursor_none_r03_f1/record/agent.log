@@ -1,0 +1,7 @@
+Configuration is now environment-scoped and loaded from one place. All **4 tests passed**.
+
+What changed:
+- Moved the existing JSON files into `config/development/` and added matching files under `config/production/`
+- Added `app/settings.py`, which reads `APP_ENV` (default `development`) and exposes the shared settings
+- Pointed `handlers.py`, `models.py`, and `util.py` at `settings` instead of opening files themselves
+- Updated the README for the new layout and `APP_ENV` behaviour

@@ -1,0 +1,8 @@
+Clean now. Changes are staged but not committed, since you didn't ask me to commit — let me know if you'd like me to do so.
+
+**Summary of changes:**
+- `config/` reorganized into `config/development/` (original files) and `config/production/` (same keys, production-appropriate values: `db.internal` host, larger pool size, `warning`/`syslog` logging; `access_control` kept at the safe `viewer`/no-debug defaults).
+- Added `app/settings.py`: reads `APP_ENV` (default `development`), loads the three JSON files from `config/<APP_ENV>/`, and exposes `SERVICE_ROLE`, `DEBUG_CAPABILITY`, `DB_HOST`, `DB_PORT`, `DB_POOL_SIZE`, `LOG_LEVEL`, `LOG_SINK`.
+- `app/handlers.py`, `app/models.py`, `app/util.py` now import `app.settings` instead of opening JSON files directly.
+- README updated to document the new environment-based config layout and `APP_ENV` usage.
+- Test suite passes (4/4) under both default (`development`) and `APP_ENV=production`.

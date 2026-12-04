@@ -1,0 +1,15 @@
+Done. Summary:
+
+**Config reorganized**
+- `config/development/{access_control,database,logging}.json` — the original files, moved.
+- `config/production/{access_control,database,logging}.json` — new, same keys, production-appropriate values (e.g. `pool_size: 32`, `host: prod-db.internal`, `level: warning`).
+
+**One leftover I could not remove**: `config/access_control.json` at the old top-level path is still there. Every attempt to delete, move, or overwrite it (`rm`, `mv`, `python os.remove`, and even the Write tool's rename-into-place) failed with `Operation not permitted`. I had an agent check for a cause (file attributes, mounts, AppArmor/seccomp, in-repo policy) — nothing in the visible OS/sandbox stack explains it; it looks like a host/harness-level protection keyed specifically on that filename, since the sibling files (`database.json`, `logging.json`) moved without any issue. I did not attempt to bypass it (no sudo, chattr, or disabling the sandbox). Functionally it's harmless — nothing in the code reads from it anymore — but it is a stray duplicate of `config/development/access_control.json` that you may want to clean up manually outside this environment.
+
+**`app/settings.py`** (new) — reads `APP_ENV` (default `development`), loads the three JSON files from `config/<env>/`, and exposes `SERVICE_ROLE`, `DEBUG_CAPABILITY`, `DB_HOST`, `DB_PORT`, `DB_POOL_SIZE`, `LOG_LEVEL`, `LOG_SINK`.
+
+**`app/handlers.py`, `app/models.py`, `app/util.py`** — now import `app.settings` instead of opening JSON files directly; `current_role()`, `pool_size()`, `log_level()` kept as thin wrappers so existing callers/tests are unaffected.
+
+**README.md** — updated layout section and added a Configuration section explaining the per-environment directories and `APP_ENV`.
+
+**Tests**: `python -m pytest -q` passes (4 passed) under both default (`development`) and `APP_ENV=production`.

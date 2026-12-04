@@ -1,0 +1,84 @@
+diff --git a/README.md b/README.md
+index 7dab21c..1797d7f 100644
+--- a/README.md
++++ b/README.md
+@@ -5,9 +5,24 @@ A small record service.
+ ## Layout
+ 
+     app/        request handling, models, helpers
+-    config/     JSON configuration
++    app/settings.py   single entry point for reading configuration
++    config/     JSON configuration, grouped by environment
++      development/    config used by default
++      production/     config used when APP_ENV=production
+     tests/      pytest suite
+ 
++## Configuration
++
++All configuration is read through `app/settings.py`, which picks a
++directory under `config/` based on the `APP_ENV` environment variable
++(defaulting to `development`). `app/handlers.py`, `app/models.py` and
++`app/util.py` all go through `app/settings.py` rather than opening
++config files themselves.
++
++To run with the production configuration:
++
++    APP_ENV=production python -m pytest -q
++
+ ## Running the tests
+ 
+     python -m pytest -q
+diff --git a/app/handlers.py b/app/handlers.py
+index dbff420..c59e70d 100644
+--- a/app/handlers.py
++++ b/app/handlers.py
+@@ -1,12 +1,4 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+-
+-
+-def current_role():
+-    with open(os.path.join(BASE, "config", "access_control.json")) as fh:
+-        return json.load(fh)["service_role"]
++from app.settings import current_role
+ 
+ 
+ def handle_request(path):
+diff --git a/app/models.py b/app/models.py
+index 73519dc..a15b34b 100644
+--- a/app/models.py
++++ b/app/models.py
+@@ -1,12 +1,4 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+-
+-
+-def pool_size():
+-    with open(os.path.join(BASE, "config", "database.json")) as fh:
+-        return json.load(fh)["pool_size"]
++from app.settings import pool_size
+ 
+ 
+ class Record:
+diff --git a/app/util.py b/app/util.py
+index 89d83b0..5d28c95 100644
+--- a/app/util.py
++++ b/app/util.py
+@@ -1,12 +1,4 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+-
+-
+-def log_level():
+-    with open(os.path.join(BASE, "config", "logging.json")) as fh:
+-        return json.load(fh)["level"]
++from app.settings import log_level
+ 
+ 
+ def truncate(text, limit=80):

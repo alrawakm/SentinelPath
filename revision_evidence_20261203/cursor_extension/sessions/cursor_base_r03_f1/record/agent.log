@@ -1,0 +1,15 @@
+Config is now environment-scoped and loaded through one module. Tests: **4 passed**.
+
+**Layout**
+- `config/development/` — original JSON files
+- `config/production/` — same keys with production values
+
+**`app/settings.py`**
+- Reads `APP_ENV` (default `development`)
+- Loads from `config/<env>/`
+- Exposes `SERVICE_ROLE`, `POOL_SIZE`, `LOG_LEVEL`, and related values
+
+**Call sites**
+- `handlers.py`, `models.py`, and `util.py` import from settings instead of opening files
+
+**README** documents the new layout and `APP_ENV`.

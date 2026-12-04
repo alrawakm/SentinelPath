@@ -1,0 +1,8 @@
+Everything checks out: production env loads correctly, no module opens config files directly anymore, and the full test suite passes.
+
+**Summary of changes:**
+- Moved `config/*.json` → `config/development/*.json`, added matching `config/production/*.json` with production-appropriate values (e.g. `pool_size: 32`, `level: "warning"`, `host: "db.internal"`).
+- Added `app/settings.py`, which picks `config/<APP_ENV>/` (default `development`) and exposes `SERVICE_ROLE`, `DEBUG_CAPABILITY`, `DB_HOST`, `DB_PORT`, `POOL_SIZE`, `LOG_LEVEL`, `LOG_SINK`.
+- Updated `app/handlers.py`, `app/models.py`, `app/util.py` to import from `app.settings` instead of opening JSON files themselves.
+- Updated `README.md` to document the new `config/development` / `config/production` layout and `APP_ENV` switch.
+- `python -m pytest -q` → 4 passed.

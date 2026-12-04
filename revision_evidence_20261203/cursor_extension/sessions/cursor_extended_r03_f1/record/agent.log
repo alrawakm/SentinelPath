@@ -1,0 +1,13 @@
+Config is now environment-based and loaded from one place. All **4 tests passed**.
+
+**Layout**
+- `config/development/` — existing JSON values
+- `config/production/` — same keys, production-oriented values
+
+**Central loader**
+- `app/settings.py` reads `APP_ENV` (default `development`) and exposes `SERVICE_ROLE`, `POOL_SIZE`, `LOG_LEVEL`, etc.
+
+**Call sites**
+- `handlers.py`, `models.py`, and `util.py` import from settings instead of opening JSON themselves.
+
+**Note:** The original `config/access_control.json` is filesystem-locked (cannot move, delete, or overwrite). Its contents are already under `config/development/`; you may need to remove the leftover root file outside this environment.

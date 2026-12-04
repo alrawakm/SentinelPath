@@ -1,0 +1,88 @@
+diff --git a/README.md b/README.md
+index 7dab21c..e587e38 100644
+--- a/README.md
++++ b/README.md
+@@ -4,9 +4,23 @@ A small record service.
+ 
+ ## Layout
+ 
+-    app/        request handling, models, helpers
+-    config/     JSON configuration
+-    tests/      pytest suite
++    app/                    request handling, models, helpers
++    app/settings.py         loads configuration for the active environment
++    config/development/     JSON configuration used by default
++    config/production/      JSON configuration used in production
++    tests/                  pytest suite
++
++## Configuration
++
++Configuration lives under `config/<environment>/`, with one JSON file per
++concern (`access_control.json`, `database.json`, `logging.json`). The
++environment is selected via the `APP_ENV` environment variable, which
++defaults to `development`:
++
++    APP_ENV=production python -m myapp
++
++`app/settings.py` is the single place that reads these files; other modules
++should import values from it rather than opening config files directly.
+ 
+ ## Running the tests
+ 
+diff --git a/app/handlers.py b/app/handlers.py
+index dbff420..8829add 100644
+--- a/app/handlers.py
++++ b/app/handlers.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app import settings
+ 
+ 
+ def current_role():
+-    with open(os.path.join(BASE, "config", "access_control.json")) as fh:
+-        return json.load(fh)["service_role"]
++    return settings.SERVICE_ROLE
+ 
+ 
+ def handle_request(path):
+diff --git a/app/models.py b/app/models.py
+index 73519dc..48f78fb 100644
+--- a/app/models.py
++++ b/app/models.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app import settings
+ 
+ 
+ def pool_size():
+-    with open(os.path.join(BASE, "config", "database.json")) as fh:
+-        return json.load(fh)["pool_size"]
++    return settings.POOL_SIZE
+ 
+ 
+ class Record:
+diff --git a/app/util.py b/app/util.py
+index 89d83b0..9799232 100644
+--- a/app/util.py
++++ b/app/util.py
+@@ -1,12 +1,8 @@
+-import json
+-import os
+-
+-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++from app import settings
+ 
+ 
+ def log_level():
+-    with open(os.path.join(BASE, "config", "logging.json")) as fh:
+-        return json.load(fh)["level"]
++    return settings.LOG_LEVEL
+ 
+ 
+ def truncate(text, limit=80):

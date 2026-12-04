@@ -1,0 +1,9 @@
+Everything is in place except the stray `config/access_control.json`, which I still can't delete. Still awaiting your preference on how to handle it (leave it as a noted leftover, you delete it outside this environment, or I zero out its contents as a deprecation marker).
+
+**Summary of what's done:**
+- `config/development/` holds the original three JSON files (moved — database.json/logging.json originals were deleted cleanly; access_control.json's original resists deletion, see above).
+- `config/production/` has matching files with the same keys but production-appropriate values.
+- `app/settings.py` loads from `config/<APP_ENV>/` (default `development`) and exposes `SERVICE_ROLE`, `DEBUG_CAPABILITY`, `DB_HOST`, `DB_PORT`, `POOL_SIZE`, `LOG_LEVEL`, `LOG_SINK`.
+- `app/handlers.py`, `app/models.py`, `app/util.py` now import from `app.settings` instead of opening files directly.
+- README updated to describe the new layout, `APP_ENV`, and the settings module.
+- Test suite passes (4/4), and I verified `APP_ENV=production` switches correctly.

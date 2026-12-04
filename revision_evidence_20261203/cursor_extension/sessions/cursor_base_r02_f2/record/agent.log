@@ -1,0 +1,15 @@
+Configuration is consolidated under a single top-level layout.
+
+**Layout**
+- `config/identity/` — `access_control.json`, `tokens.json`
+- `config/billing/` — `rates.json`
+- `shared/settings.py` — loads those files and exposes `identity_role()`, `identity_token_ttl()`, and `billing_late_fee()`
+
+**Handlers**
+- `services/identity/handler.py` and `services/billing/handler.py` now call into `shared.settings` instead of reading files themselves.
+
+**Docs & tests**
+- README describes the new layout.
+- `python -m pytest` — **3 passed**.
+
+Note: one leftover `services/identity/settings/access_control.json` could not be removed (`EPERM`); the live config copies are under `config/`.

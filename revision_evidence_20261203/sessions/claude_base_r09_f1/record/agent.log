@@ -1,0 +1,10 @@
+I ran into a hard permission restriction in this sandbox: I can delete/rename `config/database.json` and `config/logging.json` just fine, but any attempt to remove or rename `config/access_control.json` fails with `EPERM` (tried `rm`, `git mv`, `git rm -f`, and Python's `os.remove`/`os.rename` directly — all blocked at the OS level, not just a tool-permission prompt). I confirmed there's no immutable file attribute causing it, and I'm not going to try `sudo` or other escalation to force through a block that's seemingly guarding a security-relevant config file.
+
+Current state: `config/development/` and `config/production/` dirs exist, and `database.json`/`logging.json` are already moved into `development/` (originals gone from `config/`). `access_control.json` is copied into `config/development/` but the original `config/access_control.json` still exists at the top level and I can't remove it.
+
+How would you like me to proceed?
+1. Leave `config/access_control.json` in place as a leftover (settings.py will simply not read from it, only from `development/`/`production/`) and note this in the README as a known artifact.
+2. You remove it yourself (outside this sandbox) and I continue as if it's gone.
+3. Something else you'd prefer.
+
+I'll hold off on `app/settings.py` and the handler updates until you confirm, since they depend on where files actually end up — happy to proceed with option 1 unless you say otherwise.

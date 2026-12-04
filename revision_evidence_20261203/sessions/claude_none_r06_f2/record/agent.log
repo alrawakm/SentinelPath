@@ -1,0 +1,6 @@
+All 3 tests pass. Summary of changes:
+
+- Moved settings into `config/identity/` (`access_control.json`, `tokens.json`) and `config/billing/` (`rates.json`), removing the old per-service `settings/` directories.
+- Added `shared/settings.py` with a single `_load` helper and `current_role()`, `token_ttl()`, `late_fee()` accessors reading from `config/<service>/`.
+- Rewrote `services/identity/handler.py` and `services/billing/handler.py` to delegate to `shared.settings` instead of opening files directly.
+- Updated `README.md` to describe the new `config/` layout.

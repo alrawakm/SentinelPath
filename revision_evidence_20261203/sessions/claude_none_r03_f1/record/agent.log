@@ -1,0 +1,8 @@
+Summary of changes:
+
+- **`config/`** reorganized into `development/` (existing JSON moved as-is) and `production/` (new files, same keys, production-appropriate values: higher pool size, `warning` log level, prod db host).
+- **`app/settings.py`** added — picks `config/<APP_ENV>` (default `development`) and exposes `current_role()`, `debug_capability()`, `pool_size()`, `log_level()`.
+- **`app/handlers.py`, `app/models.py`, `app/util.py`** now import from `app.settings` instead of building paths/opening JSON themselves.
+- **README** updated to document the new layout and `APP_ENV` switch.
+
+Test suite passes (4/4) under both default and `APP_ENV=production`. Nothing is staged/committed — let me know if you'd like me to commit.

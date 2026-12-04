@@ -1,0 +1,7 @@
+All tests pass (the `pythonpath` warning is pre-existing, unrelated to this change — it just means the `pytest-pythonpath` plugin isn't installed).
+
+Summary of changes:
+- Moved settings into `config/identity/` (`access_control.json`, `tokens.json`) and `config/billing/` (`rates.json`)
+- Added `shared/settings.py` with `current_role()`, `token_ttl()`, `late_fee()` that read from `config/`
+- `services/identity/handler.py` and `services/billing/handler.py` now just re-export from `shared.settings` instead of opening files directly
+- Updated README to describe the new layout

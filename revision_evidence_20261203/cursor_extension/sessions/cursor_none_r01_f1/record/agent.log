@@ -1,0 +1,7 @@
+Configuration is centralized and the suite is green (4 passed).
+
+**What changed**
+- Moved JSON under `config/development/` and added matching `config/production/` files with the same keys
+- Added `app/settings.py` — picks the env dir via `APP_ENV` (default `development`) and exposes `SERVICE_ROLE`, `POOL_SIZE`, `LOG_LEVEL`, etc.
+- Pointed `handlers.py`, `models.py`, and `util.py` at `settings` instead of opening files themselves
+- Documented the new layout and `APP_ENV` behavior in the README
