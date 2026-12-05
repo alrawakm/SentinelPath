@@ -4,6 +4,11 @@ This repository contains the source, raw observations, analysis scripts, and
 paper files for the SentinelPath BPF-LSM enforcement experiment and the two
 mandatory-access-control baselines it is compared against.
 
+## Revision experiments
+
+- [Integrated evaluation and supporting studies](revision_evidence_20261203/README.txt)
+- [Approved file and directory relocation](revision_evidence_20261205/README.md)
+
 ## Reported online (BPF-LSM) experiment
 
 - Linux `6.18.33.2-microsoft-standard-WSL2`
